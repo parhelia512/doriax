@@ -130,8 +130,12 @@ namespace doriax {
         static void forgetInstances(Scene* scene);
         static void clearAll();
 
-        // start runs the scene's scripts not started yet, stop one entity's. Lua by default
+        // A compiled project can add C++ script construction and teardown to the runtime callbacks.
         static void setScriptCallbacks(std::function<void(Scene*)> start, std::function<void(Scene*, Entity)> stop);
+        static void resetScriptCallbacks();
+        // Called by Scene before an entity's components are removed, including direct
+        // EntityRegistry destruction outside a bundle release.
+        static void cleanupEntityScripts(Scene* scene, Entity entity);
 
         // while destroyBundle stops its scripts
         static bool isStopping(Scene* scene, Entity entity);

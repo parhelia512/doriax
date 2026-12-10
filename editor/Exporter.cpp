@@ -1296,24 +1296,24 @@ bool editor::Exporter::isCppSourceFile(const fs::path& path) {
     return sourceExtensions.count(ext) > 0 || isCppHeaderFile(path);
 }
 
-bool editor::Exporter::isLuaExportFile(const fs::path& path) {
+bool editor::Exporter::isScriptExportFile(const fs::path& path) {
     // The lua directory carries the scripts and the data files they can read
     // at runtime; assets and C++ scripts ship through their own copy steps.
     std::string ext = path.extension().string();
     std::transform(ext.begin(), ext.end(), ext.begin(),
                    [](unsigned char c) { return std::tolower(c); });
-    static const std::set<std::string> luaExtensions = {
-        ".lua", ".luac", ".json", ".txt", ".csv", ".tsv", ".xml", ".ini", ".cfg", ".conf", ".toml", ".dat"
+    static const std::set<std::string> dataExtensions = {
+        ".json", ".txt", ".csv", ".tsv", ".xml", ".ini", ".cfg", ".conf", ".toml", ".dat"
     };
-    return luaExtensions.count(ext) > 0;
+    return dataExtensions.count(ext) > 0 || isInterpretedScriptFile(path);
 }
 
-bool editor::Exporter::isLuaSourceFile(const fs::path& path) {
+bool editor::Exporter::isInterpretedScriptFile(const fs::path& path) {
     // Only the lua tree needs these; every platform puts it on the "lua://" lookup path
     std::string ext = path.extension().string();
     std::transform(ext.begin(), ext.end(), ext.begin(),
                    [](unsigned char c) { return std::tolower(c); });
-    return ext == ".lua" || ext == ".luac";
+    return ext == ".lua" || ext == ".luac" || ext == ".py" || ext == ".rb";
 }
 
 bool editor::Exporter::checkTargetDir() {
@@ -2265,7 +2265,7 @@ bool editor::Exporter::copyGenerated() try {
             return false;
         }
         const std::string editorOnlyComment = "// Doriax API headers for this project are provided by .doriax/engine-api; see generated CMakeLists.txt for local and upstream source references.\n";
-        const std::string exportComment = "// This file binds scene script metadata to compiled C++ and Lua scripts for the current build configuration.\n";
+        const std::string exportComment = "// This file binds scene script metadata to compiled C++ and interpreted scripts for the current build configuration.\n";
         size_t commentPos = content.find(editorOnlyComment);
         if (commentPos != std::string::npos) {
             content.replace(commentPos, editorOnlyComment.size(), exportComment);
@@ -2477,15 +2477,15 @@ bool editor::Exporter::copyAssets() try {
         // Graphs are what the editor builds shaders and scripts from
         if (Util::isGraphFile(entry.path().string())) continue;
 
-        // Skip Lua sources already shipped in the lua tree
-        if (isLuaSourceFile(entry.path()) && luaCopiedSources.count(entry.path().lexically_normal())) continue;
+        // Skip interpreted scripts already shipped in the lua tree
+        if (isInterpretedScriptFile(entry.path()) && luaCopiedSources.count(entry.path().lexically_normal())) continue;
 
         // A different file at a path the lua tree already has: Android merges both trees
         // into one assets root and fails on the duplicate, so only one of them can ship.
         // Scripts stay in the lua tree; anything else stays here.
         if (luaExportedPaths.count(relPath.lexically_normal())) {
-            if (isLuaSourceFile(relPath)) {
-                Out::warning("Asset \"%s\" is left out of the export: the Lua script at the same path takes it",
+            if (isInterpretedScriptFile(relPath)) {
+                Out::warning("Asset \"%s\" is left out of the export: the script at the same path takes it",
                              relPath.generic_string().c_str());
                 continue;
             }
@@ -2535,9 +2535,9 @@ bool editor::Exporter::copyAssets() try {
 }
 
 bool editor::Exporter::copyLua() try {
-    setProgress("Copying Lua scripts...", 0.3f);
+    setProgress("Copying interpreted scripts...", 0.3f);
 
-    // Cleared before the early returns: with no lua tree, assets keeps the Lua files
+    // Cleared before the early returns: with no lua tree, assets keeps the script files
     luaCopiedSources.clear();
     luaExportedPaths.clear();
 
@@ -2550,13 +2550,13 @@ bool editor::Exporter::copyLua() try {
         return true; // Lua directory doesn't exist, not an error
     }
 
-    // Created by the copy below, so a project without Lua scripts has no lua directory
+    // Created by the copy below, so a project with nothing to ship has no lua directory
     fs::path luaDst = getExportProjectRoot() / "lua";
 
     // A directory of its own holds only what the scripts need, so all of it ships. With
     // the default "." the Lua root is the project root, where the allowlist filters.
     const bool luaRootIsProjectRoot = (luaSrc == fs::weakly_canonical(project->getProjectPath()));
-    // Sharing the assets root, copyAssets() ships everything but the Lua sources under the
+    // Sharing the assets root, copyAssets() ships everything but the scripts under the
     // same path; Android merges both trees into one and fails the build on duplicates.
     const bool luaRootIsAssetsRoot = (luaSrc == getAssetsSourceDir());
 
@@ -2606,8 +2606,8 @@ bool editor::Exporter::copyLua() try {
             continue;
         }
 
-        if (luaRootIsAssetsRoot && !isLuaSourceFile(entry.path())) continue;
-        if (luaRootIsProjectRoot && !isLuaExportFile(entry.path())) continue;
+        if (luaRootIsAssetsRoot && !isInterpretedScriptFile(entry.path())) continue;
+        if (luaRootIsProjectRoot && !isScriptExportFile(entry.path())) continue;
 
         fs::path destPath = luaDst / relPath;
         fs::create_directories(destPath.parent_path());
@@ -2618,7 +2618,7 @@ bool editor::Exporter::copyLua() try {
 
     return true;
 } catch (const fs::filesystem_error& e) {
-    setError("Failed to copy Lua scripts: " + std::string(e.what()));
+    setError("Failed to copy interpreted scripts: " + std::string(e.what()));
     return false;
 }
 

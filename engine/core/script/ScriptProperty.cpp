@@ -3,6 +3,7 @@
 
 #include "ScriptProperty.h"
 #include "Log.h"
+#include "ScriptRuntime.h"
 #include "LuaBinding.h"
 #include "lua.hpp"
 #include "LuaBridge.h"
@@ -57,11 +58,15 @@ namespace doriax {
                     // Intentionally no-op for runtime member sync
                     break;
             }
-        } else if (luaRef != 0 && !name.empty()) {
+        } else if (runtimeHandle && !name.empty()) {
+            if (runtimeHandle.type != ScriptType::LUA || type == ScriptPropertyType::EntityReference) {
+                ScriptRuntime::syncToInstance(*this);
+                return;
+            }
+            const auto ref = ScriptRuntime::getInstance(runtimeHandle);
+            if (!ref) return;
             lua_State* L = LuaBinding::getLuaState();
-            if (!L) return;
-
-            lua_rawgeti(L, LUA_REGISTRYINDEX, luaRef); // Push instance table
+            lua_rawgeti(L, LUA_REGISTRYINDEX, static_cast<lua_Integer>(ref));
             if (!lua_istable(L, -1)) {
                 lua_pop(L, 1);
                 return;
@@ -173,11 +178,15 @@ namespace doriax {
                     // Intentionally no-op for runtime member sync
                     break;
             }
-        } else if (luaRef != 0 && !name.empty()) {
+        } else if (runtimeHandle && !name.empty()) {
+            if (runtimeHandle.type != ScriptType::LUA) {
+                ScriptRuntime::syncFromInstance(*this);
+                return;
+            }
+            const auto ref = ScriptRuntime::getInstance(runtimeHandle);
+            if (!ref) return;
             lua_State* L = LuaBinding::getLuaState();
-            if (!L) return;
-
-            lua_rawgeti(L, LUA_REGISTRYINDEX, luaRef); // Push instance table
+            lua_rawgeti(L, LUA_REGISTRYINDEX, static_cast<lua_Integer>(ref));
             if (!lua_istable(L, -1)) {
                 lua_pop(L, 1);
                 return;

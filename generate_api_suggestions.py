@@ -19,6 +19,7 @@ import sys
 import os
 import glob
 import json
+import keyword
 import shutil
 import textwrap
 
@@ -1405,6 +1406,387 @@ def generate_lua_stubs(symbols, events, cpp_methods, docs, output_path):
     print(f'[generate_api_suggestions] Generated {output_path} ({len(types) - types.count("any")} typed, {types.count("any")} any)')
 
 
+# Native stubs use the runtime registration twins for coverage and the same
+# header/documentation data as Lua for types, parameter names and descriptions.
+RE_NATIVE_REGISTRATION = re.compile(
+    r'^\s*\.(beginClass|deriveClass|endClass|beginNamespace|endNamespace|addConstructor|'
+    r'addFunction|addStaticFunction|addProperty|addStaticProperty|addVariable)\b', re.M)
+RE_NATIVE_MEMBER = re.compile(r'&\s*(\w+)::(\w+)(?:<([\w:]+)>)?\s*$')
+RE_NATIVE_CAST = re.compile(r'^\(\s*(.*?)\(\s*(?:\w+::)?\*\s*\)\s*\((.*?)\)\s*(?:const)?\s*\)')
+RE_NATIVE_OVERLOAD = re.compile(r'^(?:constOverload|overload)\s*<(.*)>\s*\((.*)\)$', re.S)
+RE_NATIVE_LAMBDA = re.compile(r'^\[\]\s*\((.*?)\)\s*(?:->\s*([^{]+))?\s*\{', re.S)
+RE_NATIVE_TEMPLATE = re.compile(r'^(\w+)\s*<(.*)>$', re.S)
+RE_NATIVE_IDENTIFIER = re.compile(r'^[A-Za-z_]\w*$')
+PYTHON_OPERATORS = {'__tostring': '__str__', '__eq': '__eq__', '__lt': '__lt__',
+                    '__sub': '__sub__', '__add': '__add__', '__div': '__truediv__',
+                    '__mul': '__mul__', '__rmul': '__rmul__', '__unm': '__neg__', '__call': '__call__'}
+RUBY_OPERATORS = {'__tostring': 'to_s', '__eq': '==', '__lt': '<', '__sub': '-',
+                  '__add': '+', '__div': '/', '__mul': '*', '__unm': '-@', '__call': 'call'}
+CPP_OPERATOR_NAMES = {'__sub': '-', '__add': '+', '__div': '/', '__mul': '*', '__rmul': '*', '__unm': '-'}
+
+
+def _native_arguments(text):
+    """Arguments to a native registration call, including templates and lambdas."""
+    start = text.index('(') + 1
+    parts, depth, templates = [], 0, 0
+    for i in range(start, len(text)):
+        c = text[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            if depth == 0:
+                return parts + [text[start:i].strip()]
+            depth -= 1
+        elif depth == 0:
+            if c == '<' and not text[:i].rstrip().endswith('operator'):
+                templates += 1
+            elif c == '>' and templates:
+                templates -= 1
+            elif c == ',' and not templates:
+                parts.append(text[start:i].strip())
+                start = i + 1
+    return []
+
+
+def _native_registrations(files):
+    """Yield (owner, registration, name, arguments), retaining nested namespaces."""
+    for path in files:
+        with open(path, encoding='utf-8') as source:
+            text = source.read()
+        text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
+        owner = []
+        calls = list(RE_NATIVE_REGISTRATION.finditer(text))
+        for i, call in enumerate(calls):
+            end = calls[i + 1].start() if i + 1 < len(calls) else len(text)
+            tail = text[call.end():end].strip()
+            op = call.group(1)
+            if op in ('endClass', 'endNamespace'):
+                owner.pop()
+                continue
+            if RE_DEPRECATED.search(tail.split('\n', 1)[0]):
+                continue
+            tail = re.sub(r'//[^\n]*', '', tail).strip()
+            if op == 'addConstructor':
+                match = re.match(r'<(.*)>\s*\(', tail, re.S)
+                if match:
+                    yield tuple(owner), op, 'new', _split_types_raw(match.group(1))
+                continue
+            if op in ('beginClass', 'deriveClass', 'beginNamespace'):
+                match = re.match(r'(?:<(.*)>\s*)?\(\s*"(\w+)"\s*\)', tail, re.S)
+                if match:
+                    name = match.group(2)
+                    yield tuple(owner), op, name, _split_types_raw(match.group(1) or '')
+                    owner.append(name)
+                continue
+            args = _native_arguments(tail)
+            if args and re.fullmatch(r'"\w+"', args[0]):
+                yield tuple(owner), op, args[0][1:-1], args[1:]
+
+
+def _native_param(text, index, has_name):
+    cpp_type = text.partition('=')[0].strip()
+    name = f'arg{index + 1}'
+    if has_name:
+        match = re.fullmatch(r'(.+?[\s*&>])([A-Za-z_]\w*)', cpp_type)
+        if match and _bare_type(cpp_type) not in LUA_INTEGERS:
+            candidate = match.group(1).strip()
+            if _bare_type(candidate) and not candidate.endswith('::'):
+                cpp_type, name = candidate, match.group(2)
+    return cpp_type, name
+
+
+def _native_params(text, has_names=False):
+    return [_native_param(part, i, has_names) for i, part in enumerate(_split_types_raw(text))
+            if part.strip() not in ('', 'void')]
+
+
+def _native_header_params(types, overloads):
+    """Use header parameter names only when the explicit binding matches."""
+    keys = [_type_key(t) for t, _ in types]
+    for params, returns in overloads:
+        named = _native_params(params, True)
+        if keys == [_type_key(t) for t, _ in named]:
+            return [(t, name) for (t, _), (_, name) in zip(types, named)], returns
+    return types, ''
+
+
+def _native_call_signature(arg, cpp_class, cpp_methods, instance):
+    """One registered callable. None means no reliable parameter list was found."""
+    match = RE_NATIVE_LAMBDA.match(arg)
+    if match:
+        params = _native_params(match.group(1), True)[int(instance):]
+        returns = (match.group(2) or '').strip()
+        if not returns:
+            body = arg[match.end():]
+            system = re.match(r'\s*return self->getSystem<(\w+)>\(\).get\(\);', body)
+            if system:
+                returns = system.group(1) + '*'
+            call = re.match(r'\s*return (?:System::instance\(\)\.|self->)(\w+)\(', body)
+            if call:
+                owner = 'System' if 'System::instance()' in body else cpp_class
+                overloads = cpp_methods.get(owner, {}).get(call.group(1), [])
+                if len(overloads) == 1:
+                    returns = overloads[0][1]
+            if not re.search(r'\breturn\b', body):
+                returns = 'void'
+        return params, returns
+
+    event = re.fullmatch(r'FunctionSubscribe\s*<(.*)>', cpp_class, re.S)
+    if event and arg.endswith('::call'):
+        returns, _, params = event.group(1).partition('(')
+        return _native_params(params[:-1]), returns
+    if event and arg.endswith('::add)') and RE_NATIVE_OVERLOAD.fullmatch(arg):
+        return _native_params(RE_NATIVE_OVERLOAD.fullmatch(arg).group(1)), 'bool'
+
+    cast = RE_NATIVE_CAST.match(arg)
+    overload = RE_NATIVE_OVERLOAD.fullmatch(arg)
+    pointer = RE_NATIVE_MEMBER.search(overload.group(2) if overload else arg)
+    signatures = cpp_methods.get(pointer.group(1), {}).get(pointer.group(2), []) if pointer else []
+    if cast or overload:
+        params = _native_params(cast.group(2) if cast else overload.group(1))
+        params, returns = _native_header_params(params, signatures)
+        operator = re.search(r'::operator\s*([+*/-])', arg)
+        if operator and not returns:
+            operand = _bare_type(params[0][0]) if params else ''
+            returns = operator_returns.get(cpp_class, {}).get((operator.group(1), operand), '')
+        return params, cast.group(1) if cast else returns
+    if len(signatures) == 1:
+        params, returns = signatures[0]
+        return _native_params(params, True), returns
+    if re.search(r'::operator(?:==|<)$', arg):
+        return [(cpp_class, 'other')], 'bool'
+    return None
+
+
+def _native_type(cpp, classes, enums, ruby=False, parameter=False):
+    t = _bare_type(cpp)
+    null = 'nil' if ruby else 'None'
+    unknown = 'untyped' if ruby else 'Any'
+    if t == 'void' and '*' not in cpp:
+        return 'void' if ruby else 'None'
+    if t in ('string', 'wstring', 'char'):
+        return '::String' if ruby else 'str'
+    if t in LUA_INTEGERS or t in enums:
+        return '::Integer' if ruby else 'int'
+    if t == 'bool':
+        return 'bool'
+    if t in ('float', 'double'):
+        return ('::Numeric' if parameter else '::Float') if ruby else 'float'
+    def nullable(value):
+        return f'({value})?' if ruby else f'Optional[{value}]'
+
+    if _type_key(t) in classes:
+        value = classes[_type_key(t)]
+        if ruby:
+            value = '::Doriax::' + value
+        return nullable(value) if '*' in cpp else value
+    template = RE_NATIVE_TEMPLATE.match(t)
+    if template:
+        kind, contents = template.groups()
+        parts = _split_types_raw(contents)
+        part = lambda p: _native_type(p, classes, enums, ruby, parameter)
+        if kind in ('optional', 'shared_ptr') and len(parts) == 1:
+            return nullable(part(parts[0]))
+        if kind in ('vector', 'array'):
+            return ('::Array' if ruby else 'list') + f'[{part(parts[0])}]'
+        if kind in ('map', 'unordered_map') and len(parts) >= 2:
+            return ('::Hash' if ruby else 'dict') + f'[{part(parts[0])}, {part(parts[1])}]'
+        if kind == 'function':
+            callback = re.fullmatch(r'(.*?)\((.*)\)', contents)
+            if callback:
+                params = ', '.join(part(p) for p, _ in _native_params(callback.group(2)))
+                result = _native_type(callback.group(1), classes, enums, ruby)
+                return f'^{chr(40)}{params}) -> {result}' if ruby else f'Callable[[{params}], {result}]'
+    return unknown
+
+
+def _native_property_type(arg, cpp_methods, cpp_class):
+    value = _member_type(arg, cpp_methods)
+    if value:
+        return value
+    signature = _native_call_signature(arg, cpp_class, cpp_methods, False)
+    if signature:
+        return signature[1]
+    return ''
+
+
+def _native_variable_type(arg, enums):
+    cast = re.match(r'static_cast<([^>]+)>', arg)
+    if cast:
+        return cast.group(1)
+    if re.fullmatch(r'[\w:]+', arg) and '::' in arg:
+        owner = arg.rsplit('::', 1)[0]
+        if owner in enums:
+            return owner
+    return ''
+
+
+def _native_comment(doc):
+    return ['# ' + line for line in doc.splitlines() if line.strip()]
+
+
+def _native_method_lines(name, signatures, kind, convert, ruby):
+    if not signatures:
+        signatures = [None]
+    rendered = []
+    for signature in signatures:
+        if signature is None:
+            args, result = ('*untyped', 'untyped') if ruby else ('*args: Any', 'Any')
+        else:
+            params, returns = signature
+            if ruby:
+                args = ', '.join(convert(t, True) for t, _ in params)
+            else:
+                names = set()
+                formatted = []
+                for i, (t, param) in enumerate(params):
+                    while keyword.iskeyword(param) or param == 'self' or param in names:
+                        param += '_'
+                    names.add(param)
+                    formatted.append(f'{param}: {convert(t, True)}')
+                args = ', '.join(formatted)
+            result = convert(returns)
+        if ruby:
+            rendered.append(f'({args}) -> {result}')
+        else:
+            arguments = ([] if kind == 'addStaticFunction' else ['self']) + ([args] if args else [])
+            if arguments and signature is not None:
+                arguments.append('/')
+            rendered.append(f'def {name}({", ".join(arguments)}) -> {result}: ...')
+    rendered = list(dict.fromkeys(rendered))
+    if ruby:
+        prefix = 'self.' if kind in ('addStaticFunction', 'addConstructor') else ''
+        return [f'def {prefix}{name}: {rendered[0]}'] + [f'  | {line}' for line in rendered[1:]]
+    lines = []
+    for line in rendered:
+        if len(rendered) > 1:
+            lines.append('@overload')
+        if kind == 'addStaticFunction':
+            lines.append('@staticmethod')
+        lines.append(line)
+    return lines
+
+
+def generate_native_stubs(files, cpp_methods, docs, overlay_dir):
+    registrations = list(_native_registrations(files))
+    definitions = {}
+    members = {}
+    for owner, kind, name, args in registrations:
+        if kind in ('beginClass', 'deriveClass', 'beginNamespace'):
+            definitions[owner + (name,)] = (kind, args)
+        members.setdefault(owner, []).append((kind, name, args))
+    classes = {_type_key(args[0]): '.'.join(path) for path, (kind, args) in definitions.items()
+               if kind != 'beginNamespace'}
+    enums = set(enum_values)
+    enums.update('::'.join(path) for path, (kind, _) in definitions.items() if kind == 'beginNamespace')
+
+    def render(owner, ruby):
+        lines, seen = [], set()
+        cpp_class = definitions[owner][1][0].strip() if owner and definitions[owner][0] != 'beginNamespace' else ''
+        convert = lambda t, parameter=False: _native_type(t, classes, enums, ruby, parameter)
+        doc = docs.get(owner[-1], {}).get('members', {}) if owner else {}
+        for kind, name, args in members.get(owner, []):
+            if kind in ('beginClass', 'deriveClass', 'beginNamespace'):
+                path = owner + (name,)
+                base = classes.get(_type_key(args[1]), '') if kind == 'deriveClass' else ''
+                body = render(path, ruby)
+                lines += _native_comment(docs.get(name, {}).get('description', ''))
+                if ruby:
+                    decl = 'module' if kind == 'beginNamespace' else 'class'
+                    lines += [f'{decl} {name}' + (f' < ::Doriax::{base}' if base else '')]
+                else:
+                    lines += [f'class {name}' + (f'({base})' if base else '') + ':']
+                lines += [('  ' if ruby else '    ') + line if line else '' for line in (body or ([] if ruby else ['...']))]
+                lines += ['end', ''] if ruby else ['']
+                continue
+            if kind in ('addFunction', 'addStaticFunction', 'addConstructor'):
+                if kind == 'addConstructor':
+                    signatures = []
+                    for argument in args:
+                        match = re.fullmatch(r'\s*void\s*(?:\(\s*\*\s*\))?\s*\((.*)\)\s*', argument, re.S)
+                        if match:
+                            params, _ = _native_header_params(_native_params(match.group(1)),
+                                                              [(p, '') for p in constructors.get(cpp_class, [])])
+                            signatures.append((params, cpp_class if ruby else 'void'))
+                    if not signatures:
+                        continue
+                    method = 'new' if ruby else '__init__'
+                else:
+                    aliases = RUBY_OPERATORS if ruby else PYTHON_OPERATORS
+                    method = aliases.get(name, '') if name.startswith('__') else name
+                    if not method or (not ruby and keyword.iskeyword(method)):
+                        continue
+                    signatures = [_native_call_signature(a, cpp_class, cpp_methods, kind == 'addFunction') for a in args]
+                    typed = [s for s in signatures if s is not None]
+                    signatures = typed if len(typed) == len(args) else []
+                if method in seen:
+                    continue
+                seen.add(method)
+                lines += _native_comment(doc.get(name, ''))
+                lines += _native_method_lines(method, signatures, kind, convert, ruby)
+                continue
+            if not RE_NATIVE_IDENTIFIER.fullmatch(name) or (not ruby and keyword.iskeyword(name)) or name in seen:
+                continue
+            seen.add(name)
+            lines += _native_comment(doc.get(name, ''))
+            if kind == 'addVariable':
+                value = convert(_native_variable_type(args[0], enums))
+                if ruby:
+                    lines.append(f'{name}: {value}' if name[0].isupper() else f'def self.{name}: () -> {value}')
+                else:
+                    lines.append(f'{name}: Final[{value}]')
+                continue
+            if not args:
+                continue
+            getter = args[0]
+            cpp_type = _native_property_type(getter, cpp_methods, cpp_class)
+            setter = args[1] if len(args) > 1 else ''
+            writable = bool(setter and setter != 'nullptr')
+            setter_type = cpp_type
+            if writable and 'callbackSignature(' in setter:
+                event = re.fullmatch(r'FunctionSubscribe\s*<(.*)>', _bare_type(cpp_type))
+                if event:
+                    setter_type = f'std::function<{event.group(1)}>'
+            elif writable:
+                signature = _native_call_signature(setter, cpp_class, cpp_methods, kind == 'addProperty')
+                if signature and signature[0]:
+                    setter_type = signature[0][-1][0]
+            value = convert(cpp_type)
+            assigned = convert(setter_type, True)
+            if kind == 'addStaticProperty':
+                if ruby and name[0].isupper():
+                    lines.append(f'{name}: {value}')
+                elif ruby:
+                    lines.append(f'def self.{name}: () -> {value}')
+                    if writable:
+                        lines.append(f'def self.{name}=: ({assigned}) -> void')
+                else:
+                    qualifier = 'ClassVar' if writable else 'Final'
+                    lines.append(f'{name}: {qualifier}[{value}]')
+            elif ruby:
+                lines.append(f'def {name}: () -> {value}')
+                if writable:
+                    lines.append(f'def {name}=: ({assigned}) -> void')
+            else:
+                lines += ['@property', f'def {name}(self) -> {value}: ...']
+                if writable:
+                    lines += [f'@{name}.setter', f'def {name}(self, value: {assigned}, /) -> None: ...']
+        return lines
+
+    prelude = ['# Generated from Doriax native registrations and engine headers. Do not edit.']
+    for ruby, subdir, filename in ((False, 'python-api', 'doriax.pyi'), (True, 'ruby-api', 'doriax.rbs')):
+        body = render((), ruby)
+        if ruby:
+            lines = prelude + ['module Doriax'] + ['  ' + line if line else '' for line in body] + ['end']
+        else:
+            lines = prelude + ['from typing import Any, Callable, ClassVar, Final, Optional, overload', ''] + body
+        output_path = os.path.join(overlay_dir, subdir, filename)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        with open(output_path, 'w', encoding='utf-8') as output:
+            output.write('\n'.join(lines) + '\n')
+        print(f'[generate_api_suggestions] Generated {output_path}')
+
+
 # ── Doc comments in the engine headers copied next to the editor ──────────
 
 RE_CLASS_LINE = re.compile(r'^\s*(?:class|struct)\s+(?:DORIAX_API\s+)?([A-Za-z0-9_]+)\b')
@@ -1521,11 +1903,11 @@ def main():
     binding_dir = sys.argv[1]
     output_path = sys.argv[2]
     engine_core_dir = sys.argv[3] if len(sys.argv) > 3 else os.path.abspath(os.path.join(binding_dir, '..', '..'))
-    # Lua stubs and documented headers, with the docs they take
+    # Language stubs and documented headers, with the docs they take
     overlay_dir = sys.argv[4] if len(sys.argv) > 4 else ''
     docs_path = sys.argv[5] if len(sys.argv) > 5 else ''
 
-    binding_files = sorted(glob.glob(os.path.join(binding_dir, '*.cpp')))
+    binding_files = sorted(glob.glob(os.path.join(binding_dir, '*ClassesLua.cpp')))
     if not binding_files:
         print(f'WARNING: No binding files found in {binding_dir}')
         sys.exit(1)
@@ -1630,6 +2012,8 @@ def main():
         shutil.rmtree(overlay_dir, ignore_errors=True)
         generate_lua_stubs(all_symbols, parse_event_classes(binding_files), cpp_methods, docs,
                            os.path.join(overlay_dir, 'lua-api', 'doriax.lua'))
+        native_files = sorted(glob.glob(os.path.join(binding_dir, '*ClassesNative.cpp')))
+        generate_native_stubs(native_files, cpp_methods, docs, overlay_dir)
         annotate_headers(all_symbols, cpp_methods, docs, engine_core_dir, overlay_dir)
 
 

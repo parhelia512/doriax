@@ -6,6 +6,7 @@
 
 #include "Export.h"
 #include "ecs/Entity.h"
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
@@ -17,11 +18,15 @@ typedef int (*lua_CFunction) (lua_State *L);
 namespace doriax {
 
     class Scene;
+    struct ScriptEntry;
+    struct ScriptProperty;
+    struct ScriptRuntimeHandle;
 
     class DORIAX_API LuaBinding {
         
         friend class Engine;
         friend class LuaFunctionBase;
+        friend class ScriptRuntime;
         
     private:
         static lua_State *luastate;
@@ -58,6 +63,13 @@ namespace doriax {
         static void registerThreadClasses(lua_State *L);
 
         static void init();
+        static std::uintptr_t instantiate(const ScriptEntry& entry, Scene* scene, Entity entity,
+                                          const std::string& source, const std::string& path);
+        static void callInit(std::uintptr_t instance);
+        static void release(std::uintptr_t instance);
+        static void setReference(std::uintptr_t instance, const ScriptProperty& property,
+                                 Scene* scene, Entity entity, std::uintptr_t sameLanguageInstance,
+                                 ScriptRuntimeHandle foreignTarget);
 
         // For editor scripts use
         static std::string normalizePtrTypeName(std::string value);
@@ -68,6 +80,7 @@ namespace doriax {
     public:
         // maps a script path to a file, empty for the usual one
         static void setScriptPathResolver(std::function<std::string(const std::string&)> resolver);
+        static std::string resolveScriptPath(const std::string& path);
 
         // require("prefix.x") loads dir/x.lua if the Lua folder lacks it
         static void addModuleRoot(const std::string& prefix, const std::string& dir);

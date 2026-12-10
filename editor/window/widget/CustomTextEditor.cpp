@@ -335,6 +335,30 @@ void CustomTextEditor::initializeLanguage() {
             languageDef.singleLineComment = "--";
             break;
 
+        case SyntaxLanguage::Python:
+            languageDef.keywords = {
+                "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class",
+                "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global",
+                "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise",
+                "return", "try", "while", "with", "yield"
+            };
+            languageDef.types = {"bool", "dict", "float", "int", "list", "object", "set", "str", "tuple"};
+            languageDef.builtinFunctions = {"enumerate", "len", "print", "range", "super", "RegisterEngineEvent"};
+            languageDef.singleLineComment = "#";
+            break;
+
+        case SyntaxLanguage::Ruby:
+            languageDef.keywords = {
+                "alias", "and", "begin", "break", "case", "class", "def", "defined", "do", "else", "elsif",
+                "end", "ensure", "false", "for", "if", "in", "module", "next", "nil", "not", "or", "redo",
+                "rescue", "retry", "return", "self", "super", "then", "true", "undef", "unless", "until",
+                "when", "while", "yield"
+            };
+            languageDef.types = {"Array", "Float", "Hash", "Integer", "Object", "String", "Symbol"};
+            languageDef.builtinFunctions = {"attr_accessor", "include", "puts", "require", "RegisterEngineEvent"};
+            languageDef.singleLineComment = "#";
+            break;
+
         case SyntaxLanguage::CMake:
             languageDef.keywords = {
                 "if", "elseif", "else", "endif", "foreach", "endforeach", "while", "endwhile",
@@ -525,6 +549,8 @@ const char* CustomTextEditor::GetLanguageName() const {
     switch (language) {
         case SyntaxLanguage::Cpp: return "C++";
         case SyntaxLanguage::Lua: return "Lua";
+        case SyntaxLanguage::Python: return "Python";
+        case SyntaxLanguage::Ruby: return "Ruby";
         case SyntaxLanguage::CMake: return "CMake";
         default: return "Plain Text";
     }
@@ -774,6 +800,11 @@ int CustomTextEditor::multiLineTokenAt(const std::string& line, int i, OpenToken
         return static_cast<int>(commentStart.size());
     }
 
+    if (language == SyntaxLanguage::Python &&
+            (line.compare(i, 3, "\"\"\"") == 0 || line.compare(i, 3, "'''") == 0)) {
+        token = {TokenType::String, line.substr(i, 3)};
+        return 3;
+    }
     // Quoted strings; CMake only quotes with "
     if (line[i] == '"' || (line[i] == '\'' && language != SyntaxLanguage::CMake)) {
         token = {TokenType::String, std::string(1, line[i])};
@@ -796,7 +827,11 @@ int CustomTextEditor::multiLineTokenAt(const std::string& line, int i, OpenToken
         token = {TokenType::String, ")" + delimiter + "\""};
         return static_cast<int>(paren) + 1 - i;
     }
-
+    if (language == SyntaxLanguage::Ruby && i == 0 && line.compare(0, 6, "=begin") == 0 &&
+            (line.size() == 6 || std::isspace(static_cast<unsigned char>(line[6])))) {
+        token = {TokenType::MultiLineComment, "=end"};
+        return static_cast<int>(line.size());
+    }
     if (language == SyntaxLanguage::Lua || language == SyntaxLanguage::CMake) {
         // Long brackets, [[ ]], [=[ ]=] and so on, make strings, or comments after the comment marker
         const std::string& marker = languageDef.singleLineComment;
@@ -1666,11 +1701,19 @@ bool CustomTextEditor::opensBlock(const std::string& text, const std::vector<Tok
                 blocks = std::max(blocks - 1, 0);
             }
         }
+        if (language == SyntaxLanguage::Ruby && token.type == TokenType::Keyword) {
+            if (last == "end") blocks = std::max(blocks - 1, 0);
+            else if (last == "do" || (text.find_first_not_of(" \t") == static_cast<size_t>(token.start) &&
+                    (last == "class" || last == "module" || last == "def" || last == "begin" ||
+                     last == "if" || last == "unless" || last == "case" || last == "when" ||
+                     last == "while" || last == "until" || last == "for" || last == "else" ||
+                     last == "elsif" || last == "rescue" || last == "ensure"))) blocks = 1;
+        }
     }
 
     if (last == "{" || last == "(" || last == "[") return true;
     // Labels, access specifiers and case
-    if (last == ":" && language != SyntaxLanguage::Lua) return true;
+    if (last == ":" && language != SyntaxLanguage::Lua && language != SyntaxLanguage::Ruby) return true;
     return blocks > 0;
 }
 
@@ -1678,7 +1721,9 @@ bool CustomTextEditor::closesBlock(const std::string& text) const {
     size_t start = text.find_first_not_of(" \t");
     if (start == std::string::npos) return false;
     if (text[start] == '}' || text[start] == ')' || text[start] == ']') return true;
-    if (language != SyntaxLanguage::Lua) return false;
+    if (language != SyntaxLanguage::Lua && language != SyntaxLanguage::Ruby) return false;
+    if (language == SyntaxLanguage::Ruby)
+        return text.compare(start, 3, "end") == 0 && (start + 3 == text.size() || !isWordChar(text[start + 3]));
 
     size_t end = start;
     while (end < text.size() && isWordChar(text[end])) ++end;

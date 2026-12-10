@@ -10,7 +10,7 @@
 #include "service/WebPortal.h"
 #include "service/NativePlugin.h"
 #include "render/SystemRender.h"
-#include "script/LuaBinding.h"
+#include "script/ScriptRuntime.h"
 #include "manager/SceneManager.h"
 #include "networking/Network.h"
 #include "subsystem/ActionSystem.h"
@@ -194,7 +194,7 @@ void Engine::setScene(Scene* scene){
 
 Scene* Engine::getScene(){
     std::lock_guard<std::mutex> lock(sceneListMutex);
-    return Engine::scenes[0];
+    return Engine::scenes.empty() ? nullptr : Engine::scenes[0];
 }
 
 std::vector<Scene*> Engine::getScenesSnapshot(){
@@ -372,7 +372,7 @@ Scene* Engine::getMainScene(){
 
 Scene* Engine::getLastScene(){
     std::lock_guard<std::mutex> lock(sceneListMutex);
-    return scenes.back();
+    return scenes.empty() ? nullptr : scenes.back();
 }
 
 void Engine::pauseGameEvents(bool pause) {
@@ -1026,7 +1026,8 @@ void Engine::calculateCanvas(){
 
 void Engine::systemInit(int argc, char* argv[], System* system){
     #ifndef NO_THREAD_SUPPORT
-        size_t maxThreads = std::max(1u, std::thread::hardware_concurrency() - 1);
+        const unsigned int hardwareThreads = std::thread::hardware_concurrency();
+        const size_t maxThreads = hardwareThreads > 1 ? hardwareThreads - 1 : 1;
         ThreadPoolManager::initialize(maxThreads);
     #endif
 
@@ -1046,13 +1047,13 @@ void Engine::systemInit(int argc, char* argv[], System* system){
     std::vector<std::string> args(argv, argv + argc);
     System::instance().args = args;
 
-    LuaBinding::createLuaState();
+    ScriptRuntime::create();
 
     // so main.lua and init() find the plugins
     getOnPluginsInit().call();
 
     #ifndef NO_LUA_INIT
-    LuaBinding::init();
+    ScriptRuntime::init();
     #endif
     #ifndef NO_CPP_INIT
     getOnInit().call();
@@ -1444,7 +1445,7 @@ void Engine::systemShutdown(){
     Network::clearSubscriptions();
     Network::reset();
 
-    LuaBinding::cleanup();
+    ScriptRuntime::cleanup();
 
     removeAllSceneLayers(true);
 }

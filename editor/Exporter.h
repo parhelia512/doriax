@@ -98,7 +98,7 @@ namespace doriax::editor {
         ShaderBuilder shaderBuilder;
         CommandRunner commandRunner;
 
-        // Lua sources copyLua() shipped, so copyAssets() can skip them
+        // Interpreted scripts copyLua() shipped, so copyAssets() can skip them
         std::set<fs::path> luaCopiedSources;
         // images their sprite sheets keep out
         std::set<std::string> sheetImagesLeftOut;
@@ -139,8 +139,8 @@ namespace doriax::editor {
         static bool shouldSkipExportSupportFile(const fs::path& relativePath);
         static bool isCppHeaderFile(const fs::path& path);
         static bool isCppSourceFile(const fs::path& path);
-        static bool isLuaExportFile(const fs::path& path);
-        static bool isLuaSourceFile(const fs::path& path);
+        static bool isScriptExportFile(const fs::path& path);
+        static bool isInterpretedScriptFile(const fs::path& path);
 
         std::string getAppName() const;
         fs::path getBuildCacheDir() const;

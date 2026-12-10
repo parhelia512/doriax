@@ -5,6 +5,7 @@
 
 #include "AiPathUtils.h"
 #include "util/CxxStandards.h"
+#include "util/Util.h"
 
 #include <cctype>
 #include <filesystem>
@@ -859,27 +860,27 @@ const std::vector<ToolDefinition>& cachedTools() {
         },
         {
             "create_script",
-            "Create a Lua or C++ script file from a minimal template, attach it to an entity, and update ScriptComponent. Keep the language a project's scripts already use; in one with none yet, prefer C++ once check_cpp_build_tools finds the tools. Lua scripts are returned tables with init(), self.scene, and self.entity. C++ scripts use flat headers (\"Mesh.h\", \"ScriptBase.h\"); for mesh/cube behavior prefer cpp_subclass extending Mesh and unregister engine events in destructors.",
+            "Create and attach a Lua, Python, Ruby, or C++ script. Keep the project's script language unless the user asks for a different one. Python and Ruby scripts define a class matching class_name, a properties mapping, and init. Lua scripts return a table with init(), self.scene, and self.entity. C++ scripts use flat headers (\"Mesh.h\", \"ScriptBase.h\"); for mesh/cube behavior prefer cpp_subclass extending Mesh and unregister engine events in destructors.",
             objectSchema({
                 {"scene_id", integerSchema("Scene id. Omit to use the selected scene")},
                 {"entity_id", integerSchema("Entity id")},
                 {"entity_name", stringSchema("Entity name, used only when entity_id is omitted")},
-                {"type", stringSchema("lua, cpp_subclass, or cpp_script_class")},
+                {"type", stringSchema("lua, python, ruby, cpp_subclass, or cpp_script_class")},
                 {"class_name", stringSchema("Class/module name")},
-                {"target_dir", stringSchema("Safe project-relative target directory. Defaults to scripts, inside the Lua directory for a Lua script, which loads only from there")}
+                {"target_dir", stringSchema("Safe project-relative target directory. Python and Ruby default to the configured script root and must stay inside it; Lua defaults to scripts inside the Lua directory and must stay inside that directory; C++ defaults to scripts")}
             }, {"type", "class_name"}),
             false
         },
         {
             "attach_script",
-            "Attach an existing Lua or C++ script to an entity ScriptComponent as a new entry. Use it only for a script the entity does not have yet; to rename or repoint a script it already has, use update_script_entry.",
+            "Attach an existing Lua, Python, Ruby, or C++ script to an entity ScriptComponent. To rename or repoint an existing entry, use update_script_entry.",
             objectSchema({
                 {"scene_id", integerSchema("Scene id. Omit to use the selected scene")},
                 {"entity_id", integerSchema("Entity id")},
                 {"entity_name", stringSchema("Entity name, used only when entity_id is omitted")},
-                {"type", stringSchema("lua or cpp")},
+                {"type", stringSchema("lua, python, ruby, or cpp")},
                 {"class_name", stringSchema("Class/module name")},
-                {"path", stringSchema("Safe project-relative .lua or .cpp path, or a .logic graph with type lua")},
+                {"path", stringSchema("Safe project-relative .lua, .py, .rb, or C++ source path, or a .logic graph with type lua")},
                 {"header_path", stringSchema("Safe project-relative header path for C++ scripts")}
             }, {"type", "class_name", "path"}),
             false
@@ -895,7 +896,7 @@ const std::vector<ToolDefinition>& cachedTools() {
                 {"class_name", stringSchema("Current class name of the entry, used when index is omitted")},
                 {"path", stringSchema("Current source or header path of the entry, used when index and class_name are omitted")},
                 {"new_class_name", stringSchema("New class/module name")},
-                {"new_path", stringSchema("New safe project-relative .lua or .cpp path")},
+                {"new_path", stringSchema("New safe project-relative source path matching the entry type")},
                 {"new_header_path", stringSchema("New safe project-relative header path, C++ entries only")}
             }),
             false
@@ -917,7 +918,7 @@ const std::vector<ToolDefinition>& cachedTools() {
             "update_script_file",
             "Replace an existing project script file with complete content and refresh attached ScriptComponent properties. Lua content must use Doriax table modules, not Dori.Script or editor property paths. For Mesh/Shape color use Shape(self.scene, self.entity) and setColor(1,0,0,1) or setColor(Vector4(1,0,0,1)). Choose update timing correctly in both Lua and C++: onUpdate is for variable-frame non-physics logic, while continuous forces and torques must use onFixedUpdate and must not be multiplied by delta time. Size forces from the body's real mass, not from a guessed magnitude: 3D mass is shape volume * density (default density 1000 kg/m3), while 2D mass is shape area * density (default density 1), so never carry the 3D default over to a 2D body. C++ content must use flat quoted headers (\"Mesh.h\", not <core/Mesh.h>), cpp_subclass + setColor for mesh entities, REGISTER_ENGINE_EVENT with the appropriate update event, and matching destructor cleanup with UNREGISTER_ENGINE_EVENT.",
             objectSchema({
-                {"path", stringSchema("Existing safe project-relative script path. Allowed extensions: .lua, .cpp, .h, .hpp")},
+                {"path", stringSchema("Existing safe project-relative Lua, Python, Ruby, or C++ script file")},
                 {"content", stringSchema("Complete replacement file contents")},
                 {"reason", stringSchema("Short reason shown in the approval preview")}
             }, {"path", "content"}),
@@ -1954,9 +1955,8 @@ ValidationResult EditorActionRegistry::validate(const std::string& name, const J
         if (!PathUtils::isSafeRelativePath(path)) {
             return fail("path must be a safe project-relative path.");
         }
-        const std::string ext = path.extension().string();
-        if (ext != ".lua" && ext != ".cpp" && ext != ".h" && ext != ".hpp") {
-            return fail("update_script_file only supports .lua, .cpp, .h, and .hpp files.");
+        if (!Util::isScriptFile(path.extension().string())) {
+            return fail("update_script_file only supports Lua, Python, Ruby, and C++ script files.");
         }
         return ok();
     }

@@ -105,8 +105,14 @@ fs::path ScriptCreateDialog::makeSourcePath(const std::string& className) const 
     return fs::path(m_selectedPath) / (className + ".cpp");
 }
 
-fs::path ScriptCreateDialog::makeLuaPath(const std::string& moduleName) const {
-    return fs::path(m_selectedPath) / (moduleName + ".lua");
+ScriptType ScriptCreateDialog::creationScriptType() const {
+    switch (m_creationKind) {
+        case CreationKind::LUA:
+        case CreationKind::LOGIC: return ScriptType::LUA;
+        case CreationKind::PYTHON: return ScriptType::PYTHON;
+        case CreationKind::RUBY: return ScriptType::RUBY;
+        default: return ScriptType::CPP;
+    }
 }
 
 void ScriptCreateDialog::writeFiles(const fs::path& headerPath,
@@ -226,6 +232,12 @@ void ScriptCreateDialog::writeFiles(const fs::path& headerPath,
         if (f) f << ProjectUtils::getLogicGraphTemplate();
     }
 
+    if (kind == CreationKind::PYTHON || kind == CreationKind::RUBY) {
+        fs::create_directories(sourcePath.parent_path());
+        std::ofstream f(sourcePath, std::ios::binary | std::ios::trunc);
+        if (f) f << ProjectUtils::getInterpretedScriptTemplate(creationScriptType(), classOrModuleName);
+    }
+
     // Lua generation
     if (isLua) {
         fs::create_directories(sourcePath.parent_path());
@@ -278,15 +290,12 @@ void ScriptCreateDialog::writeFiles(const fs::path& headerPath,
 void ScriptCreateDialog::finalizeCreation(const fs::path& headerPath,
                                           const fs::path& sourcePath,
                                           const std::string& name) {
-    // a logic graph is attached as the Lua script written from it
-    const bool isLua = m_creationKind == CreationKind::LUA || m_creationKind == CreationKind::LOGIC;
-    const ScriptType type = isLua ? ScriptType::LUA : ScriptType::CPP;
+    const ScriptType type = creationScriptType();
 
     writeFiles(headerPath, sourcePath, name, m_creationKind);
 
     if (m_onCreate) {
-        // Lua entries resolve through "lua://", C++ sources stay project-relative
-        const fs::path sourceRoot = isLua ? m_luaPath : m_projectPath;
+        const fs::path sourceRoot = type == ScriptType::CPP ? m_projectPath : m_luaPath;
 
         fs::path relHeader, relSource;
         if (!headerPath.empty()) relHeader = fs::relative(headerPath, m_projectPath);
@@ -303,7 +312,7 @@ bool ScriptCreateDialog::finalizeAttachment(const fs::path& headerPath,
                                             const std::string& name,
                                             ScriptType type) {
     if (m_onCreate) {
-        const fs::path sourceRoot = type == ScriptType::LUA ? m_luaPath : m_projectPath;
+        const fs::path sourceRoot = type == ScriptType::CPP ? m_projectPath : m_luaPath;
         std::error_code ec;
         fs::path relHeader;
         fs::path relSource;
@@ -338,16 +347,19 @@ void ScriptCreateDialog::selectExistingFile(bool selectHeader) {
     if (selected.empty()) return;
 
     const fs::path selectedPath = fs::path(selected).lexically_normal();
-    if (Util::isLuaFile(selectedPath.string()) || Util::isLogicGraphFile(selectedPath.string())) {
+    const std::string path = selectedPath.string();
+    const ScriptType interpretedType = Util::isPythonFile(path) ? ScriptType::PYTHON
+        : Util::isRubyFile(path) ? ScriptType::RUBY : ScriptType::LUA;
+    if (ProjectUtils::isScriptSource(interpretedType, path)) {
         if (selectHeader) {
             m_attachError = "Select a C++ header (.h, .hh, .hpp, or .hxx).";
             return;
         }
         if (!Util::isInsidePath(selectedPath, m_luaPath)) {
-            m_attachError = "Lua scripts and logic graphs must be inside the configured Lua directory.";
+            m_attachError = "Interpreted scripts and logic graphs must be inside the configured script directory.";
             return;
         }
-        m_existingScriptType = ScriptType::LUA;
+        m_existingScriptType = interpretedType;
         m_existingSourcePath = selectedPath;
         m_existingHeaderPath.clear();
     } else if (Util::isHeaderFile(selectedPath.string())) {
@@ -371,11 +383,11 @@ void ScriptCreateDialog::selectExistingFile(bool selectHeader) {
         m_existingSourcePath = selectedPath;
         m_existingHeaderPath = findCompanion(selectedPath, {".h", ".hpp", ".hh", ".hxx"});
     } else {
-        m_attachError = "Select a Lua script, a logic graph or a C++ script file.";
+        m_attachError = "Select a Lua, Python, Ruby, or C++ script, or a logic graph.";
         return;
     }
 
-    std::string inferredName = sanitizeClassName(selectedPath.stem().string());
+    std::string inferredName = ProjectUtils::scriptClassName(m_existingScriptType, selectedPath.stem().string());
     if (m_existingScriptType == ScriptType::CPP && !m_existingHeaderPath.empty()) {
         inferredName = inferClassName(m_existingHeaderPath, inferredName);
     }
@@ -425,19 +437,19 @@ void ScriptCreateDialog::show() {
         if (ImGui::RadioButton("C++ Subclass", (int*)&m_creationKind, (int)CreationKind::CPP_SUBCLASS)) {}
         if (ImGui::RadioButton("C++ Script Class", (int*)&m_creationKind, (int)CreationKind::CPP_SCRIPT_CLASS)) {}
         if (ImGui::RadioButton("Lua Script", (int*)&m_creationKind, (int)CreationKind::LUA)) {}
+        if (ImGui::RadioButton("Python Script", (int*)&m_creationKind, (int)CreationKind::PYTHON)) {}
+        if (ImGui::RadioButton("Ruby Script", (int*)&m_creationKind, (int)CreationKind::RUBY)) {}
         if (ImGui::RadioButton("Logic Graph", (int*)&m_creationKind, (int)CreationKind::LOGIC)) {}
     }
 
-    bool isLua = m_attachExisting
-        ? m_existingScriptType == ScriptType::LUA
-        : (m_creationKind == CreationKind::LUA || m_creationKind == CreationKind::LOGIC);
-    bool isCpp = !isLua;
+    ScriptType type = m_attachExisting ? m_existingScriptType : creationScriptType();
+    bool isCpp = type == ScriptType::CPP;
 
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
 
-    fs::path rootPath = isLua ? m_luaPath : m_projectPath;
+    fs::path rootPath = isCpp ? m_projectPath : m_luaPath;
 
     if (m_attachExisting) {
         ImGui::TextWrapped("Choose an existing script to attach. Its files will not be changed.");
@@ -446,9 +458,9 @@ void ScriptCreateDialog::show() {
         ImGui::TextUnformatted("Script File:");
         if (ImGui::Button(ICON_FA_FOLDER_OPEN " Browse Script...##existing_source")) {
             selectExistingFile(false);
-            isLua = m_existingScriptType == ScriptType::LUA;
-            isCpp = !isLua;
-            rootPath = isLua ? m_luaPath : m_projectPath;
+            type = m_existingScriptType;
+            isCpp = type == ScriptType::CPP;
+            rootPath = isCpp ? m_projectPath : m_luaPath;
         }
         ImGui::SameLine();
         if (m_existingSourcePath.empty()) {
@@ -491,8 +503,10 @@ void ScriptCreateDialog::show() {
         }
 
         if (!m_existingSourcePath.empty() || !m_existingHeaderPath.empty()) {
-            const char* detectedType = m_existingScriptType != ScriptType::LUA ? "C++ Script"
-                : (Util::isLogicGraphFile(m_existingSourcePath.string()) ? "Logic Graph" : "Lua Script");
+            const char* detectedType = isCpp ? "C++ Script"
+                : type == ScriptType::PYTHON ? "Python Script"
+                : type == ScriptType::RUBY ? "Ruby Script"
+                : Util::isLogicGraphFile(m_existingSourcePath.string()) ? "Logic Graph" : "Lua Script";
             ImGui::TextDisabled("Detected type: %s", detectedType);
         }
     } else {
@@ -536,7 +550,7 @@ void ScriptCreateDialog::show() {
     ImGui::Spacing();
     ImGui::TextUnformatted(m_attachExisting
         ? "Class / Module Name:"
-        : (isLua ? "Module Name:" : "Class Name:"));
+        : (type == ScriptType::LUA ? "Module Name:" : "Class Name:"));
     ImGui::SetNextItemWidth(-1);
 
     bool enterPressed = ImGui::InputText(
@@ -552,17 +566,19 @@ void ScriptCreateDialog::show() {
     // leading-digit prefix and keyword escaping that the per-char filter can't do
     // mid-typing - so the visible name stays identical to the created class name.
     // Skipped while empty so an intentionally cleared field isn't auto-refilled.
-    if (ImGui::IsItemDeactivatedAfterEdit() && m_baseNameBuffer[0] != '\0') {
-        std::string canonical = sanitizeClassName(m_baseNameBuffer);
+    const bool preserveClassName = m_attachExisting && (type == ScriptType::PYTHON || type == ScriptType::RUBY);
+    if (ImGui::IsItemDeactivatedAfterEdit() && m_baseNameBuffer[0] != '\0' && !preserveClassName) {
+        std::string canonical = ProjectUtils::scriptClassName(type, m_baseNameBuffer);
         strncpy(m_baseNameBuffer, canonical.c_str(), sizeof(m_baseNameBuffer) - 1);
         m_baseNameBuffer[sizeof(m_baseNameBuffer) - 1] = '\0';
     }
 
     std::string baseName = m_baseNameBuffer;
     bool hasBase = !baseName.empty();
-    std::string name = sanitizeClassName(baseName);
+    std::string name = preserveClassName ? baseName
+        : ProjectUtils::scriptClassName(type, hasBase ? baseName : "NewScript");
     // Lua keywords cannot name a module or graph
-    if (isLua && LogicNodes::isLuaKeyword(name))
+    if (type == ScriptType::LUA && LogicNodes::isLuaKeyword(name))
         name += "Script";
 
     fs::path headerPath;
@@ -570,10 +586,11 @@ void ScriptCreateDialog::show() {
     if (isCpp) {
         headerPath = makeHeaderPath(name);
         sourcePath = makeSourcePath(name);
-    } else if (isLua) {
-        sourcePath = makeLuaPath(name);
-        if (!m_attachExisting && m_creationKind == CreationKind::LOGIC)
-            sourcePath.replace_extension(".logic");
+    } else {
+        const char* extension = type == ScriptType::PYTHON ? ".py"
+            : type == ScriptType::RUBY ? ".rb"
+            : !m_attachExisting && m_creationKind == CreationKind::LOGIC ? ".logic" : ".lua";
+        sourcePath = fs::path(m_selectedPath) / (name + extension);
     }
 
     std::error_code existsEc;
@@ -587,8 +604,7 @@ void ScriptCreateDialog::show() {
     if (m_attachExisting) {
         std::error_code sourceEc;
         const bool validSource = fs::is_regular_file(m_existingSourcePath, sourceEc) &&
-            (isLua ? (Util::isLuaFile(m_existingSourcePath.string()) || Util::isLogicGraphFile(m_existingSourcePath.string()))
-                   : Util::isSourceFile(m_existingSourcePath.string())) &&
+            ProjectUtils::isScriptSource(type, m_existingSourcePath.string()) &&
             Util::isInsidePath(m_existingSourcePath, rootPath);
         std::error_code headerEc;
         const bool validHeader = !isCpp ||
@@ -686,9 +702,6 @@ void ScriptCreateDialog::show() {
 
         if (allCreateFilesExist) {
             if (ImGui::Button("Attach Existing", ImVec2(alertButtonWidth, 0))) {
-                const ScriptType type = (m_creationKind == CreationKind::LUA || m_creationKind == CreationKind::LOGIC)
-                    ? ScriptType::LUA
-                    : ScriptType::CPP;
                 const std::string attachName = type == ScriptType::CPP
                     ? inferClassName(headerPath, name)
                     : name;

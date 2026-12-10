@@ -1058,6 +1058,14 @@ bool parseScriptType(const std::string& value, ScriptType& out) {
         out = ScriptType::LUA;
         return true;
     }
+    if (token == "python" || token == "script_python") {
+        out = ScriptType::PYTHON;
+        return true;
+    }
+    if (token == "ruby" || token == "script_ruby") {
+        out = ScriptType::RUBY;
+        return true;
+    }
     if (token == "cpp" || token == "cpp_subclass" || token == "subclass" ||
             token == "cpp_script_class" || token == "script_class") {
         out = ScriptType::CPP;
@@ -1068,8 +1076,7 @@ bool parseScriptType(const std::string& value, ScriptType& out) {
 
 bool parseScriptCreationType(const std::string& value, ScriptType& out, bool& cppSubclass) {
     const std::string token = lower(value);
-    if (token == "lua" || token == "script_lua") {
-        out = ScriptType::LUA;
+    if (parseScriptType(token, out) && out != ScriptType::CPP) {
         cppSubclass = false;
         return true;
     }
@@ -1088,12 +1095,16 @@ bool parseScriptCreationType(const std::string& value, ScriptType& out, bool& cp
 
 std::string scriptTypeExtension(ScriptType type, bool header) {
     if (type == ScriptType::LUA) return ".lua";
+    if (type == ScriptType::PYTHON) return ".py";
+    if (type == ScriptType::RUBY) return ".rb";
     return header ? ".h" : ".cpp";
 }
 
 std::string scriptTypeName(ScriptType type) {
     switch (type) {
         case ScriptType::LUA: return "lua";
+        case ScriptType::PYTHON: return "python";
+        case ScriptType::RUBY: return "ruby";
         case ScriptType::CPP: return "cpp";
     }
     return "unknown";
@@ -1592,9 +1603,8 @@ std::string optionalString(const Json& args, const char* key, const char* fallba
     return (it == args.end() || !it->is_string()) ? std::string(fallback) : it->get<std::string>();
 }
 
-// Lua entries are stored relative to the Lua root, so they resolve through it first
 fs::path scriptPath(Project* project, const ScriptEntry& entry) {
-    if (entry.path.empty() || entry.type != ScriptType::LUA) {
+    if (entry.path.empty() || entry.type == ScriptType::CPP) {
         return entry.path;
     }
     return project->normalizeToProjectRelative(project->resolveLuaPath(entry.path));
@@ -2172,7 +2182,7 @@ void updateMeshShape(MeshComponent& meshComp, MeshSystem* meshSys, const ShapePa
 
 bool isReadableTextResource(const std::string& ext) {
     static const std::set<std::string> allowed = {
-        ".lua", ".cpp", ".h", ".hpp", ".material", ".scene", ".yaml", ".yml",
+        ".lua", ".py", ".rb", ".cpp", ".h", ".hpp", ".material", ".scene", ".yaml", ".yml",
         ".json", ".txt", ".glsl", ".vert", ".frag", ".hlsl", ".md", ".csv", ".ini", ".cfg",
         ".cmake"
     };
@@ -4762,7 +4772,7 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
     ScriptType type;
     bool cppSubclass = false;
     if (!parseScriptCreationType(arguments.value("type", ""), type, cppSubclass)) {
-        return failResult("Unsupported script type. Use lua, cpp_subclass, or cpp_script_class.");
+        return failResult("Unsupported script type. Use lua, python, ruby, cpp_subclass, or cpp_script_class.");
     }
 
     uint32_t sceneId = resolveSceneId(project, arguments);
@@ -4771,25 +4781,36 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
     Entity entity = resolveEntity(sceneProject, arguments);
     if (entity == NULL_ENTITY) return failResult("Entity not found.");
 
-    const std::string className = sanitizeIdentifier(arguments.value("class_name", "NewScript"), "NewScript");
-    // a Lua script loads only from the Lua directory
-    const fs::path luaDir = project->getLuaDir().lexically_normal();
-    const fs::path defaultDir = (type == ScriptType::LUA ? luaDir / "scripts" : fs::path("scripts")).lexically_normal();
-    fs::path targetRel = FileUtils::pathFromUtf8(arguments.value("target_dir", FileUtils::pathToGenericUtf8(defaultDir)));
-    if (!PathUtils::isSafeRelativePath(targetRel)) return failResult("target_dir must be a safe project-relative directory.");
-    if (isInProjectTrash(project, targetRel)) return failResult("target_dir is in the project trash.");
-    const fs::path inLuaDir = targetRel.lexically_normal().lexically_relative(luaDir);
-    if (type == ScriptType::LUA && (inLuaDir.empty() || *inLuaDir.begin() == "..")) {
-        return failResult("target_dir of a Lua script must be inside the Lua directory (" + FileUtils::pathToGenericUtf8(luaDir) + ").");
+    const bool newLanguage = type == ScriptType::PYTHON || type == ScriptType::RUBY;
+    const std::string identifier = sanitizeIdentifier(arguments.value("class_name", "NewScript"), "NewScript");
+    const std::string className = newLanguage ? ProjectUtils::scriptClassName(type, identifier) : identifier;
+    fs::path targetFull;
+    if (newLanguage && !arguments.contains("target_dir")) {
+        targetFull = project->getLuaPath();
+    } else {
+        // a Lua script loads only from the Lua directory
+        const fs::path luaDir = project->getLuaDir().lexically_normal();
+        const fs::path defaultDir = (type == ScriptType::LUA ? luaDir / "scripts" : fs::path("scripts")).lexically_normal();
+        fs::path targetRel = FileUtils::pathFromUtf8(arguments.value("target_dir", FileUtils::pathToGenericUtf8(defaultDir)));
+        if (!PathUtils::isSafeRelativePath(targetRel)) return failResult("target_dir must be a safe project-relative directory.");
+        if (isInProjectTrash(project, targetRel)) return failResult("target_dir is in the project trash.");
+        const fs::path inLuaDir = targetRel.lexically_normal().lexically_relative(luaDir);
+        if (type == ScriptType::LUA && (inLuaDir.empty() || *inLuaDir.begin() == "..")) {
+            return failResult("target_dir of a Lua script must be inside the Lua directory (" + FileUtils::pathToGenericUtf8(luaDir) + ").");
+        }
+        targetFull = project->getProjectPath() / targetRel;
     }
-    fs::path targetFull = project->getProjectPath() / targetRel;
+    if (newLanguage && (!Util::isInsidePath(targetFull, project->getLuaPath()) ||
+            !Util::isInsidePath(targetFull, project->getProjectPath()) ||
+            isInProjectTrash(project, targetFull.lexically_relative(project->getProjectPath()))))
+        return failResult("target_dir must be inside the configured script directory and the project.");
     std::error_code ec;
     fs::create_directories(targetFull, ec);
     if (ec) return failResult("Failed to create script directory: " + ec.message());
 
     fs::path sourceFull = PathUtils::uniqueChildPath(targetFull, className, scriptTypeExtension(type, false));
     fs::path headerFull;
-    if (type != ScriptType::LUA) {
+    if (type == ScriptType::CPP) {
         headerFull = PathUtils::uniqueChildPath(targetFull, className, scriptTypeExtension(type, true));
     }
 
@@ -4799,7 +4820,7 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
         ProjectUtils::EntityClassInfo parentInfo = ProjectUtils::getEntityClassInfo(sceneProject->scene, entity);
         parentClass = parentInfo.name;
         parentDerivesMesh = parentInfo.derivesMesh;
-    } else if (type != ScriptType::LUA) {
+    } else if (type == ScriptType::CPP) {
         parentClass = "ScriptBase";
     }
 
@@ -4821,6 +4842,11 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
         f << "    if not self.isActive then return end\n";
         f << "end\n\n";
         f << "return " << className << "\n";
+    } else if (newLanguage) {
+        std::ofstream f(sourceFull, std::ios::binary | std::ios::trunc);
+        f << ProjectUtils::getInterpretedScriptTemplate(type, className);
+        f.close();
+        if (!f) return failResult("Failed to write interpreted script file.");
     } else {
         std::ofstream h(headerFull, std::ios::binary | std::ios::trunc);
         std::ofstream c(sourceFull, std::ios::binary | std::ios::trunc);
@@ -4880,6 +4906,9 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
             "shape:setColor(1.0, 0.0, 0.0, 1.0)";
         data["next_step"] =
             "If the user asked for behavior, call search_engine_api for required runtime wrappers/methods, then update_script_file with complete Lua contents.";
+    } else if (newLanguage) {
+        data["startup_method"] = "init";
+        data["next_step"] = "Keep the class name, properties mapping, and onUpdate registration from the template when using update_script_file.";
     } else {
         data["cpp_script_guide"] = doriaxCppScriptGuide(cppSubclass, parentClass);
         data["cpp_startup_method"] =
@@ -4907,7 +4936,7 @@ ActionResult EditorActionExecutor::createScript(const Json& arguments) {
 ActionResult EditorActionExecutor::attachScript(const Json& arguments) {
     ScriptType type;
     if (!parseScriptType(arguments.value("type", ""), type)) {
-        return failResult("Unsupported script type. Use lua or cpp.");
+        return failResult("Unsupported script type. Use lua, python, ruby, or cpp.");
     }
 
     uint32_t sceneId = resolveSceneId(project, arguments);
@@ -4920,21 +4949,27 @@ ActionResult EditorActionExecutor::attachScript(const Json& arguments) {
     fs::path sourceRel;
     if (!safeRelativePath(project, arguments, "path", sourceRel, error, true)) return failResult(error);
     fs::path headerRel;
-    if (type != ScriptType::LUA) {
+    if (type == ScriptType::CPP) {
         if (!safeRelativePath(project, arguments, "header_path", headerRel, error, true)) return failResult(error);
+        if (!Util::isHeaderFile(headerRel.string())) return failResult("header_path must point to a C++ header.");
     }
     const bool graph = Util::isLogicGraphFile(sourceRel.string());
     if (graph && type != ScriptType::LUA) return failResult("A logic graph is attached with type lua.");
     if (graph && ProjectUtils::getLogicScriptPath(project, project->getProjectPath() / sourceRel).empty()) {
         return failResult("A logic graph goes inside the project's Lua directory.");
     }
-    if (type == ScriptType::LUA && !graph && !Util::isLuaFile(sourceRel.string())) return failResult("path must be a .lua file or a .logic graph.");
+    if (!ProjectUtils::isScriptSource(type, sourceRel.string()))
+        return failResult("path must point to a source file matching the script type.");
+    if ((type == ScriptType::PYTHON || type == ScriptType::RUBY) &&
+            !Util::isInsidePath(project->getProjectPath() / sourceRel, project->getLuaPath())) {
+        return failResult("path must be inside the configured script directory.");
+    }
 
     ScriptEntry entry;
     entry.type = type;
     entry.enabled = true;
-    // Lua entries resolve through "lua://", C++ entries are project-relative build inputs
-    entry.path = (type == ScriptType::LUA)
+    // Interpreted entries are script-root-relative; C++ entries are project-relative.
+    entry.path = (type != ScriptType::CPP)
         ? project->normalizeToLuaRelative(project->getProjectPath() / sourceRel).generic_string()
         : sourceRel.generic_string();
     entry.headerPath = headerRel.empty() ? "" : headerRel.generic_string();
@@ -5007,15 +5042,17 @@ ActionResult EditorActionExecutor::updateScriptEntry(const Json& arguments) {
     if (arguments.contains("new_path")) {
         fs::path sourceRel;
         if (!safeRelativePath(project, arguments, "new_path", sourceRel, error, true)) return failResult(error);
-        const bool validSource = (entry.type == ScriptType::LUA)
-            ? Util::isLuaFile(sourceRel.string()) : Util::isSourceFile(sourceRel.string());
-        if (!validSource) return failResult("new_path must be a .lua file for Lua entries and a .cpp file for C++ entries.");
-        entry.path = (entry.type == ScriptType::LUA)
+        if (!ProjectUtils::isScriptSource(entry.type, sourceRel.string()))
+            return failResult("new_path must point to a source file matching the script type.");
+        if (entry.type != ScriptType::CPP && (entry.type != ScriptType::LUA || Util::isLogicGraphFile(sourceRel.string())) &&
+                !Util::isInsidePath(project->getProjectPath() / sourceRel, project->getLuaPath()))
+            return failResult("new_path must be inside the configured script directory.");
+        entry.path = (entry.type != ScriptType::CPP)
             ? project->normalizeToLuaRelative(project->getProjectPath() / sourceRel).generic_string()
             : sourceRel.generic_string();
     }
     if (arguments.contains("new_header_path")) {
-        if (entry.type == ScriptType::LUA) return failResult("Lua script entries have no header file.");
+        if (entry.type != ScriptType::CPP) return failResult("Only C++ script entries have a header file.");
         fs::path headerRel;
         if (!safeRelativePath(project, arguments, "new_header_path", headerRel, error, true)) return failResult(error);
         if (!Util::isHeaderFile(headerRel.string())) return failResult("new_header_path must be a header file.");
@@ -5062,8 +5099,8 @@ ActionResult EditorActionExecutor::updateScriptFile(const Json& arguments) {
     }
 
     const std::string ext = lower(rel.extension().string());
-    if (ext != ".lua" && ext != ".cpp" && ext != ".h" && ext != ".hpp") {
-        return failResult("path must point to a .lua, .cpp, .h, or .hpp script file.");
+    if (!Util::isScriptFile(ext)) {
+        return failResult("path must point to a Lua, Python, Ruby, or C++ script file.");
     }
 
     const std::string content = arguments.value("content", "");
@@ -5076,7 +5113,7 @@ ActionResult EditorActionExecutor::updateScriptFile(const Json& arguments) {
         if (!validationError.empty()) {
             return failResult(validationError);
         }
-    } else if (ext == ".cpp" || ext == ".h" || ext == ".hpp") {
+    } else if (Util::isSourceFile(ext) || Util::isHeaderFile(ext)) {
         std::string validationError = validateDoriaxCppScriptContent(content);
         if (!validationError.empty()) {
             return failResult(validationError);

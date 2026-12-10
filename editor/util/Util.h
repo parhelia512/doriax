@@ -52,7 +52,7 @@ namespace doriax::editor{
         }
 
         inline static std::string getScriptExtensions() {
-             return "lua,logic,cpp,cc,cxx,h,hh,hpp,hxx";
+             return "lua,logic,py,rb,cpp,cc,cxx,h,hh,hpp,hxx";
         }
 
         inline static bool isImageFile(const std::string& path) {
@@ -249,7 +249,7 @@ namespace doriax::editor{
 
         inline static bool isScriptFile(const std::string& path) {
              static const std::unordered_set<std::string> scriptExtensions = {
-                ".lua", ".cpp", ".cc", ".cxx", ".h", ".hh", ".hpp", ".hxx"
+                ".lua", ".py", ".rb", ".cpp", ".cc", ".cxx", ".h", ".hh", ".hpp", ".hxx"
             };
 
             std::string ext = std::filesystem::path(path).extension().string();
@@ -271,6 +271,20 @@ namespace doriax::editor{
             }
             std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
             return luaExtensions.find(ext) != luaExtensions.end();
+        }
+
+        inline static bool isPythonFile(const std::string& path) {
+            std::string ext = std::filesystem::path(path).extension().string();
+            if (ext.empty() && !path.empty() && path.front() == '.') ext = path;
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+            return ext == ".py";
+        }
+
+        inline static bool isRubyFile(const std::string& path) {
+            std::string ext = std::filesystem::path(path).extension().string();
+            if (ext.empty() && !path.empty() && path.front() == '.') ext = path;
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
+            return ext == ".rb";
         }
 
         inline static bool isHeaderFile(const std::string& path) {

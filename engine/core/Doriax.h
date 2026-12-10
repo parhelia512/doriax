@@ -203,6 +203,7 @@
 #include "script/LuaFunction.h"
 #include "script/LuaScript.h"
 #include "script/ScriptBase.h"
+#include "script/ScriptRuntime.h"
 #include "script/ScriptProperty.h"
 
 #include "service/AdMob.h"

@@ -7,6 +7,46 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D06120260000000000000031 /* NativeBindings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000030 /* NativeBindings.cpp */; };
+		D06120260000000000000032 /* NativeBindings.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000030 /* NativeBindings.cpp */; };
+		D06120260000000000000033 /* ScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000037 /* ScriptProxy.cpp */; };
+		D06120260000000000000034 /* ScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000037 /* ScriptProxy.cpp */; };
+		D06120260000000000000035 /* LuaScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000038 /* LuaScriptProxy.cpp */; };
+		D06120260000000000000036 /* LuaScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000038 /* LuaScriptProxy.cpp */; };
+		D06120260000000000000039 /* PythonScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000003A /* PythonScriptProxy.cpp */; };
+		D0612026000000000000003B /* PythonScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000003A /* PythonScriptProxy.cpp */; };
+		D0612026000000000000003C /* RubyScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000003D /* RubyScriptProxy.cpp */; };
+		D0612026000000000000003E /* RubyScriptProxy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000003D /* RubyScriptProxy.cpp */; };
+		D0612026000000000000003F /* libpocketpy.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D06120260000000000000028 /* libpocketpy.a */; };
+		D06120260000000000000040 /* libmruby.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D06120260000000000000029 /* libmruby.a */; };
+		D06120260000000000000041 /* libpocketpy.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D06120260000000000000028 /* libpocketpy.a */; };
+		D06120260000000000000042 /* libmruby.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D06120260000000000000029 /* libmruby.a */; };
+		D06120260000000000000027 /* UtilClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000025 /* UtilClassesNative.cpp */; };
+		D06120260000000000000026 /* UtilClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000025 /* UtilClassesNative.cpp */; };
+		D06120260000000000000024 /* ThreadClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000022 /* ThreadClassesNative.cpp */; };
+		D06120260000000000000023 /* ThreadClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000022 /* ThreadClassesNative.cpp */; };
+		D06120260000000000000021 /* ObjectClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000001F /* ObjectClassesNative.cpp */; };
+		D06120260000000000000020 /* ObjectClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000001F /* ObjectClassesNative.cpp */; };
+		D0612026000000000000001E /* MathClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000001C /* MathClassesNative.cpp */; };
+		D0612026000000000000001D /* MathClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000001C /* MathClassesNative.cpp */; };
+		D0612026000000000000001B /* IOClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000019 /* IOClassesNative.cpp */; };
+		D0612026000000000000001A /* IOClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000019 /* IOClassesNative.cpp */; };
+		D06120260000000000000018 /* ECSClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000016 /* ECSClassesNative.cpp */; };
+		D06120260000000000000017 /* ECSClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000016 /* ECSClassesNative.cpp */; };
+		D06120260000000000000015 /* CoreClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000013 /* CoreClassesNative.cpp */; };
+		D06120260000000000000014 /* CoreClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000013 /* CoreClassesNative.cpp */; };
+		D06120260000000000000012 /* ActionClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000010 /* ActionClassesNative.cpp */; };
+		D06120260000000000000011 /* ActionClassesNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000010 /* ActionClassesNative.cpp */; };
+		D0612026000000000000000F /* RubyNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000000D /* RubyNative.cpp */; };
+		D0612026000000000000000E /* RubyNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000000D /* RubyNative.cpp */; };
+		D0612026000000000000000C /* PythonNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000000A /* PythonNative.cpp */; };
+		D0612026000000000000000B /* PythonNative.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0612026000000000000000A /* PythonNative.cpp */; };
+		D06120260000000000000009 /* RubyBinding.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000007 /* RubyBinding.cpp */; };
+		D06120260000000000000008 /* RubyBinding.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000007 /* RubyBinding.cpp */; };
+		D06120260000000000000006 /* PythonBinding.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000004 /* PythonBinding.cpp */; };
+		D06120260000000000000005 /* PythonBinding.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000004 /* PythonBinding.cpp */; };
+		D06120260000000000000003 /* ScriptRuntime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000001 /* ScriptRuntime.cpp */; };
+		D06120260000000000000002 /* ScriptRuntime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D06120260000000000000001 /* ScriptRuntime.cpp */; };
 		17145B362FF7FC3B00543CB7 /* Light2DComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = 17145B342FF7FC3B00543CB7 /* Light2DComponent.h */; };
 		26FACDB1F06BF12FF889F0E4 /* Skin2DComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = AB6A38A6D1BED0ED5942DBA9 /* Skin2DComponent.h */; };
 		668E0695C737FAE2DC25EC26 /* Ragdoll2DComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = AE15DDE7FC9D738F2AB2D5AF /* Ragdoll2DComponent.h */; };
@@ -1528,6 +1568,26 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D06120260000000000000030 /* NativeBindings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NativeBindings.cpp; sourceTree = "<group>"; };
+		D06120260000000000000037 /* ScriptProxy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ScriptProxy.cpp; sourceTree = "<group>"; };
+		D06120260000000000000038 /* LuaScriptProxy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LuaScriptProxy.cpp; sourceTree = "<group>"; };
+		D0612026000000000000003A /* PythonScriptProxy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PythonScriptProxy.cpp; sourceTree = "<group>"; };
+		D0612026000000000000003D /* RubyScriptProxy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RubyScriptProxy.cpp; sourceTree = "<group>"; };
+		D06120260000000000000029 /* libmruby.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; name = libmruby.a; path = "DoriaxScriptRuntimes/$(CONFIGURATION)/libmruby.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D06120260000000000000028 /* libpocketpy.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; name = libpocketpy.a; path = "DoriaxScriptRuntimes/$(CONFIGURATION)/libpocketpy.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D06120260000000000000025 /* UtilClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UtilClassesNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000022 /* ThreadClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ThreadClassesNative.cpp; sourceTree = "<group>"; };
+		D0612026000000000000001F /* ObjectClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ObjectClassesNative.cpp; sourceTree = "<group>"; };
+		D0612026000000000000001C /* MathClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MathClassesNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000019 /* IOClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IOClassesNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000016 /* ECSClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ECSClassesNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000013 /* CoreClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CoreClassesNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000010 /* ActionClassesNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ActionClassesNative.cpp; sourceTree = "<group>"; };
+		D0612026000000000000000D /* RubyNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RubyNative.cpp; sourceTree = "<group>"; };
+		D0612026000000000000000A /* PythonNative.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PythonNative.cpp; sourceTree = "<group>"; };
+		D06120260000000000000007 /* RubyBinding.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = RubyBinding.cpp; sourceTree = "<group>"; };
+		D06120260000000000000004 /* PythonBinding.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PythonBinding.cpp; sourceTree = "<group>"; };
+		D06120260000000000000001 /* ScriptRuntime.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ScriptRuntime.cpp; sourceTree = "<group>"; };
 		17145B342FF7FC3B00543CB7 /* Light2DComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Light2DComponent.h; sourceTree = "<group>"; };
 		AB6A38A6D1BED0ED5942DBA9 /* Skin2DComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Skin2DComponent.h; sourceTree = "<group>"; };
 		AE15DDE7FC9D738F2AB2D5AF /* Ragdoll2DComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Ragdoll2DComponent.h; sourceTree = "<group>"; };
@@ -3240,6 +3300,8 @@
 				711607172A0D86500052A9C3 /* UserMessagingPlatform.xcframework in Frameworks */,
 				7116070B2A0D84660052A9C3 /* GoogleMobileAds.xcframework in Frameworks */,
 				713D82D7259D324700567F9F /* libdoriax-ios.a in Frameworks */,
+				D0612026000000000000003F /* libpocketpy.a in Frameworks */,
+				D06120260000000000000040 /* libmruby.a in Frameworks */,
 				17995BFA3003C40000411B78 /* GameController.framework in Frameworks */,
 				C01F5B49D35B3E4A17DA5501 /* AVFoundation.framework in Frameworks */,
 				9FEA0E1833571B071F78F5C3 /* AudioToolbox.framework in Frameworks */,
@@ -3252,6 +3314,8 @@
 			files = (
 				17995BFD3003C4F600411B78 /* GameController.framework in Frameworks */,
 				713D8316259D3E7A00567F9F /* libdoriax-macos.a in Frameworks */,
+				D06120260000000000000041 /* libpocketpy.a in Frameworks */,
+				D06120260000000000000042 /* libmruby.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3456,6 +3520,17 @@
 		7105A55B28B305B20092EA05 /* binding */ = {
 			isa = PBXGroup;
 			children = (
+				D06120260000000000000030 /* NativeBindings.cpp */,
+				D0612026000000000000000A /* PythonNative.cpp */,
+				D0612026000000000000000D /* RubyNative.cpp */,
+				D06120260000000000000010 /* ActionClassesNative.cpp */,
+				D06120260000000000000013 /* CoreClassesNative.cpp */,
+				D06120260000000000000016 /* ECSClassesNative.cpp */,
+				D06120260000000000000019 /* IOClassesNative.cpp */,
+				D0612026000000000000001C /* MathClassesNative.cpp */,
+				D0612026000000000000001F /* ObjectClassesNative.cpp */,
+				D06120260000000000000022 /* ThreadClassesNative.cpp */,
+				D06120260000000000000025 /* UtilClassesNative.cpp */,
 				7185BF8F28BAFC2000B82865 /* ActionClassesLua.cpp */,
 				7105A55D28B305B20092EA05 /* CoreClassesLua.cpp */,
 				7105A55F28B305B20092EA05 /* ECSClassesLua.cpp */,
@@ -4185,6 +4260,8 @@
 		7162F8CF259547DA0075B97D /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				D06120260000000000000029 /* libmruby.a */,
+				D06120260000000000000028 /* libpocketpy.a */,
 				7162F8CE259547DA0075B97D /* Doriax.app */,
 				7162F8E4259547DA0075B97D /* Doriax.app */,
 				7162FD0325963A310075B97D /* libdoriax-macos.a */,
@@ -5618,6 +5695,13 @@
 		71BE622C25B1DB9D006D6E02 /* script */ = {
 			isa = PBXGroup;
 			children = (
+				D06120260000000000000001 /* ScriptRuntime.cpp */,
+				D06120260000000000000004 /* PythonBinding.cpp */,
+				D06120260000000000000007 /* RubyBinding.cpp */,
+				D06120260000000000000037 /* ScriptProxy.cpp */,
+				D06120260000000000000038 /* LuaScriptProxy.cpp */,
+				D0612026000000000000003A /* PythonScriptProxy.cpp */,
+				D0612026000000000000003D /* RubyScriptProxy.cpp */,
 				7105A55B28B305B20092EA05 /* binding */,
 				71BE623125B1DB9D006D6E02 /* LuaBinding.h */,
 				71BE622D25B1DB9D006D6E02 /* LuaBinding.cpp */,
@@ -6542,6 +6626,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 713D8246259CC50000567F9F /* Build configuration list for PBXNativeTarget "doriax-ios" */;
 			buildPhases = (
+				D0612026000000000000002E /* Build Script Runtimes */,
 				713D823A259CC4FF00567F9F /* Sources */,
 				713D823B259CC4FF00567F9F /* Frameworks */,
 				713D823C259CC4FF00567F9F /* CopyFiles */,
@@ -6625,6 +6710,7 @@
 			buildConfigurationList = 7162FD0B25963A310075B97D /* Build configuration list for PBXNativeTarget "doriax-macos" */;
 			buildPhases = (
 				7162FCFF25963A310075B97D /* Headers */,
+				D0612026000000000000002F /* Build Script Runtimes */,
 				7162FD0025963A310075B97D /* Sources */,
 				7162FD0125963A310075B97D /* Frameworks */,
 			);
@@ -7093,6 +7179,47 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		D0612026000000000000002E /* Build Script Runtimes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/ScriptRuntimes/build.sh",
+				"$(SRCROOT)/ScriptRuntimes/CMakeLists.txt",
+			);
+			name = "Build Script Runtimes";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)/libpocketpy.a",
+				"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)/libmruby.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/ScriptRuntimes/build.sh\"\n";
+		};
+		D0612026000000000000002F /* Build Script Runtimes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/ScriptRuntimes/build.sh",
+				"$(SRCROOT)/ScriptRuntimes/CMakeLists.txt",
+			);
+			name = "Build Script Runtimes";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)/libpocketpy.a",
+				"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)/libmruby.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/ScriptRuntimes/build.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		7105CAC82AD61D1E007C91BA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -7458,6 +7585,24 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D06120260000000000000002 /* ScriptRuntime.cpp in Sources */,
+				D06120260000000000000005 /* PythonBinding.cpp in Sources */,
+				D06120260000000000000008 /* RubyBinding.cpp in Sources */,
+				D06120260000000000000033 /* ScriptProxy.cpp in Sources */,
+					D06120260000000000000035 /* LuaScriptProxy.cpp in Sources */,
+					D06120260000000000000039 /* PythonScriptProxy.cpp in Sources */,
+					D0612026000000000000003C /* RubyScriptProxy.cpp in Sources */,
+					D06120260000000000000031 /* NativeBindings.cpp in Sources */,
+				D0612026000000000000000B /* PythonNative.cpp in Sources */,
+				D0612026000000000000000E /* RubyNative.cpp in Sources */,
+				D06120260000000000000011 /* ActionClassesNative.cpp in Sources */,
+				D06120260000000000000014 /* CoreClassesNative.cpp in Sources */,
+				D06120260000000000000017 /* ECSClassesNative.cpp in Sources */,
+				D0612026000000000000001A /* IOClassesNative.cpp in Sources */,
+				D0612026000000000000001D /* MathClassesNative.cpp in Sources */,
+				D06120260000000000000020 /* ObjectClassesNative.cpp in Sources */,
+				D06120260000000000000023 /* ThreadClassesNative.cpp in Sources */,
+				D06120260000000000000026 /* UtilClassesNative.cpp in Sources */,
 				713D8304259D34F900567F9F /* Ray.cpp in Sources */,
 				713E581027BA9CE400376680 /* Polygon.cpp in Sources */,
 				717AD9852919E1CB007D7DB5 /* UILayout.cpp in Sources */,
@@ -7674,6 +7819,24 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D06120260000000000000003 /* ScriptRuntime.cpp in Sources */,
+				D06120260000000000000006 /* PythonBinding.cpp in Sources */,
+				D06120260000000000000009 /* RubyBinding.cpp in Sources */,
+					D06120260000000000000034 /* ScriptProxy.cpp in Sources */,
+					D06120260000000000000036 /* LuaScriptProxy.cpp in Sources */,
+					D0612026000000000000003B /* PythonScriptProxy.cpp in Sources */,
+					D0612026000000000000003E /* RubyScriptProxy.cpp in Sources */,
+				D06120260000000000000032 /* NativeBindings.cpp in Sources */,
+				D0612026000000000000000C /* PythonNative.cpp in Sources */,
+				D0612026000000000000000F /* RubyNative.cpp in Sources */,
+				D06120260000000000000012 /* ActionClassesNative.cpp in Sources */,
+				D06120260000000000000015 /* CoreClassesNative.cpp in Sources */,
+				D06120260000000000000018 /* ECSClassesNative.cpp in Sources */,
+				D0612026000000000000001B /* IOClassesNative.cpp in Sources */,
+				D0612026000000000000001E /* MathClassesNative.cpp in Sources */,
+				D06120260000000000000021 /* ObjectClassesNative.cpp in Sources */,
+				D06120260000000000000024 /* ThreadClassesNative.cpp in Sources */,
+				D06120260000000000000027 /* UtilClassesNative.cpp in Sources */,
 				7162FE0C2596A5BE0075B97D /* SokolObject.cpp in Sources */,
 				713E580F27BA9CE400376680 /* Polygon.cpp in Sources */,
 				717AD9842919E1CB007D7DB5 /* UILayout.cpp in Sources */,
@@ -8541,14 +8704,23 @@
 			buildSettings = {
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					DORIAX_PHYSICS_2D,
 					DORIAX_PHYSICS_3D,
+					DORIAX_PYTHON,
+					DORIAX_RUBY,
+					"PK_ENABLE_DLL=0",
+					"PK_ENABLE_THREADS=0",
+					"PK_ENABLE_DETERMINISM=1",
 				);
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../../core",
+					"$(SRCROOT)/../../core/script",
 					"$(SRCROOT)/../../renders",
 					"$(SRCROOT)/../../libs",
 					"$(SRCROOT)/../../libs/joltphysics",
@@ -8556,6 +8728,8 @@
 					"$(SRCROOT)/../../libs/harfbuzz",
 					"$(SRCROOT)/../../libs/sheenbidi/Headers",
 					"$(SRCROOT)/../../libs/meshoptimizer",
+					"$(SRCROOT)/../../libs/pocketpy/include",
+					"$(SRCROOT)/../../libs/mruby/include",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				OTHER_LDFLAGS = "-ObjC";
@@ -8571,14 +8745,23 @@
 			buildSettings = {
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					DORIAX_PHYSICS_2D,
 					DORIAX_PHYSICS_3D,
+					DORIAX_PYTHON,
+					DORIAX_RUBY,
+					"PK_ENABLE_DLL=0",
+					"PK_ENABLE_THREADS=0",
+					"PK_ENABLE_DETERMINISM=1",
 				);
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../../core",
+					"$(SRCROOT)/../../core/script",
 					"$(SRCROOT)/../../renders",
 					"$(SRCROOT)/../../libs",
 					"$(SRCROOT)/../../libs/joltphysics",
@@ -8586,6 +8769,8 @@
 					"$(SRCROOT)/../../libs/harfbuzz",
 					"$(SRCROOT)/../../libs/sheenbidi/Headers",
 					"$(SRCROOT)/../../libs/meshoptimizer",
+					"$(SRCROOT)/../../libs/pocketpy/include",
+					"$(SRCROOT)/../../libs/mruby/include",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				OTHER_LDFLAGS = "-ObjC";
@@ -8776,6 +8961,10 @@
 				);
 				INFOPLIST_FILE = ios/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"/usr/lib/swift",
@@ -8818,6 +9007,10 @@
 				);
 				INFOPLIST_FILE = ios/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"/usr/lib/swift",
@@ -8869,6 +9062,10 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.doriax.doriaxengine;
 				PRODUCT_NAME = Doriax;
 				SDKROOT = macosx;
@@ -8909,6 +9106,10 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/DoriaxScriptRuntimes/$(CONFIGURATION)",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.doriax.doriaxengine;
 				PRODUCT_NAME = Doriax;
 				SDKROOT = macosx;
@@ -8925,14 +9126,21 @@
 				EXECUTABLE_PREFIX = lib;
 				GCC_ENABLE_CPP_EXCEPTIONS = YES;
 				GCC_ENABLE_CPP_RTTI = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					DORIAX_PHYSICS_2D,
 					DORIAX_PHYSICS_3D,
+					DORIAX_PYTHON,
+					DORIAX_RUBY,
+					"PK_ENABLE_DLL=0",
+					"PK_ENABLE_THREADS=0",
+					"PK_ENABLE_DETERMINISM=1",
 				);
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../../core",
+					"$(SRCROOT)/../../core/script",
 					"$(SRCROOT)/../../renders",
 					"$(SRCROOT)/../../libs",
 					"$(SRCROOT)/../../libs/joltphysics",
@@ -8940,6 +9148,8 @@
 					"$(SRCROOT)/../../libs/harfbuzz",
 					"$(SRCROOT)/../../libs/sheenbidi/Headers",
 					"$(SRCROOT)/../../libs/meshoptimizer",
+					"$(SRCROOT)/../../libs/pocketpy/include",
+					"$(SRCROOT)/../../libs/mruby/include",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -8958,14 +9168,21 @@
 				EXECUTABLE_PREFIX = lib;
 				GCC_ENABLE_CPP_EXCEPTIONS = YES;
 				GCC_ENABLE_CPP_RTTI = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					DORIAX_PHYSICS_2D,
 					DORIAX_PHYSICS_3D,
+					DORIAX_PYTHON,
+					DORIAX_RUBY,
+					"PK_ENABLE_DLL=0",
+					"PK_ENABLE_THREADS=0",
+					"PK_ENABLE_DETERMINISM=1",
 				);
 				EXCLUDED_SOURCE_FILE_NAMES = "";
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/../../core",
+					"$(SRCROOT)/../../core/script",
 					"$(SRCROOT)/../../renders",
 					"$(SRCROOT)/../../libs",
 					"$(SRCROOT)/../../libs/joltphysics",
@@ -8973,6 +9190,8 @@
 					"$(SRCROOT)/../../libs/harfbuzz",
 					"$(SRCROOT)/../../libs/sheenbidi/Headers",
 					"$(SRCROOT)/../../libs/meshoptimizer",
+					"$(SRCROOT)/../../libs/pocketpy/include",
+					"$(SRCROOT)/../../libs/mruby/include",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";

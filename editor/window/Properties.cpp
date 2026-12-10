@@ -86,6 +86,7 @@
 #include <algorithm>
 #include <unordered_set>
 #include <memory>
+#include <optional>
 
 using namespace doriax;
 
@@ -9523,8 +9524,11 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
         ImGui::OpenPopup("script_add_menu");
     }
     if (ImGui::BeginPopup("script_add_menu")) {
-        bool addLua = ImGui::MenuItem("Lua Script");
-        bool addCpp = ImGui::MenuItem("C++ Script");
+        std::optional<ScriptType> addType;
+        if (ImGui::MenuItem("Lua Script")) addType = ScriptType::LUA;
+        if (ImGui::MenuItem("Python Script")) addType = ScriptType::PYTHON;
+        if (ImGui::MenuItem("Ruby Script")) addType = ScriptType::RUBY;
+        if (ImGui::MenuItem("C++ Script")) addType = ScriptType::CPP;
         // a graph is picked at once: it runs as the Lua script written from it
         std::filesystem::path graph;
         if (ImGui::MenuItem("Logic Graph")) {
@@ -9533,16 +9537,16 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
                 Backend::getApp().registerAlert("Error", "Select a logic graph (.logic) inside the Lua directory.");
             } else if (!selected.empty()) {
                 graph = project->normalizeToLuaRelative(selected);
-                addLua = true;
+                addType = ScriptType::LUA;
             }
         }
-        if (addLua || addCpp) {
+        if (addType) {
             MultiPropertyCmd* multiCmd = new MultiPropertyCmd();
             for (const Entity& entity : entities) {
                 ScriptComponent& sc = sceneProject->scene->getComponent<ScriptComponent>(entity);
                 std::vector<ScriptEntry> newScripts = sc.scripts;
                 ScriptEntry entry;
-                entry.type = addLua ? ScriptType::LUA : ScriptType::CPP;
+                entry.type = *addType;
                 entry.enabled = true;
                 if (!graph.empty()) {
                     entry.path = graph.generic_string();
@@ -9584,6 +9588,10 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
             typeLabel = " [C++]";
         } else if (script.type == ScriptType::LUA) {
             typeLabel = Util::isLogicGraphFile(script.path) ? " [Logic]" : " [Lua]";
+        } else if (script.type == ScriptType::PYTHON) {
+            typeLabel = " [Python]";
+        } else if (script.type == ScriptType::RUBY) {
+            typeLabel = " [Ruby]";
         }
 
         const float indentation = 10.0f;
@@ -9786,7 +9794,7 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
                 float btnSpacing = ImGui::GetStyle().ItemSpacing.x;
 
                 // Header Path
-                if (script.type != ScriptType::LUA) {
+                if (script.type == ScriptType::CPP) {
                     propertyHeader("Header File", secondColSize);
                     ImGui::SetNextItemWidth(secondColSize - openBtnWidth - clearBtnWidth - btnSpacing * 2.0f);
 
@@ -9850,31 +9858,31 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
 
                 ImGui::SameLine();
                 if (ImGui::Button(ICON_FA_FOLDER_OPEN "##source_btn")) {
-                    const fs::path sourceRoot = script.type == ScriptType::LUA
-                        ? project->getLuaPath() : projectPath;
+                    const fs::path sourceRoot = script.type == ScriptType::CPP
+                        ? projectPath : project->getLuaPath();
                     fs::path startDirectory = sourceRoot;
                     if (!script.path.empty()) {
-                        fs::path fullSrcPath = script.type == ScriptType::LUA
-                            ? project->resolveLuaPath(script.path) : projectPath / fs::path(script.path);
+                        fs::path fullSrcPath = script.type == ScriptType::CPP
+                            ? projectPath / fs::path(script.path) : project->resolveLuaPath(script.path);
                         startDirectory = fullSrcPath.parent_path();
                     }
                     std::string selected = FileDialogs::openFileDialog(
                         startDirectory.string(), FILE_DIALOG_SCRIPT);
                     if (!selected.empty()) {
                         std::filesystem::path p(selected);
-                        const bool validType = script.type == ScriptType::LUA
-                            ? (Util::isLuaFile(p.string()) || Util::isLogicGraphFile(p.string()))
-                            : Util::isSourceFile(p.string());
+                        const bool validType = ProjectUtils::isScriptSource(script.type, p.string());
                         if (!validType) {
                             Backend::getApp().registerAlert("Error", script.type == ScriptType::LUA
                                 ? "Select a Lua script file or a logic graph."
+                                : script.type == ScriptType::PYTHON ? "Select a Python (.py) script file."
+                                : script.type == ScriptType::RUBY ? "Select a Ruby (.rb) script file."
                                 : "Select a C++ source file.");
                         } else {
-                            // Lua sources are stored relative to the Lua root ("lua://")
+                            // Interpreted sources are stored relative to the configured script root.
                             if (!Util::isInsidePath(p, sourceRoot)) {
-                                Backend::getApp().registerAlert("Error", script.type == ScriptType::LUA
-                                    ? "File must be inside the Lua directory."
-                                    : "File must be inside project directory.");
+                                Backend::getApp().registerAlert("Error", script.type == ScriptType::CPP
+                                    ? "File must be inside project directory."
+                                    : "File must be inside the configured script directory.");
                             } else {
                                 std::error_code ec;
                                 std::filesystem::path rel = std::filesystem::relative(p, sourceRoot, ec);
@@ -9914,14 +9922,13 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
 
                     // Empty class name falls back to header (or source) filename stem
                     if (newName.empty()) {
-                        newName = !hdrPath.empty() ? hdrPath.stem().string() : srcPath.stem().string();
+                        const std::string stem = !hdrPath.empty() ? hdrPath.stem().string() : srcPath.stem().string();
+                        if (!stem.empty()) newName = ProjectUtils::scriptClassName(script.type, stem);
                     }
 
-                    // Normalize to a valid C++ identifier - the same rule the Create
-                    // Script dialog uses - since className is emitted verbatim as a
-                    // class token by the code generator. Reflect it back in the field.
+                    // Keep the inspector and creation dialog on the same naming rules.
                     if (!newName.empty()) {
-                        newName = Factory::toIdentifier(newName);
+                        if (script.type == ScriptType::CPP || script.type == ScriptType::LUA) newName = Factory::toIdentifier(newName);
                         strncpy(nameBuffer, newName.c_str(), sizeof(nameBuffer) - 1);
                         nameBuffer[sizeof(nameBuffer) - 1] = '\0';
                     }
@@ -9932,7 +9939,7 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
                         if (scriptIdx < newScripts.size()) {
                             newScripts[scriptIdx].className = newName;
                             newScripts[scriptIdx].path = newSource;
-                            if (script.type != ScriptType::LUA) {
+                            if (script.type == ScriptType::CPP) {
                                 newScripts[scriptIdx].headerPath = newHeader;
                                 if (newHeader.empty()) {
                                     newScripts[scriptIdx].properties.clear();
@@ -9986,9 +9993,9 @@ void editor::Properties::drawScriptComponent(ComponentType cpType, SceneProject*
 
             ImGui::SameLine();
 
-            // Resolve source path: Lua sources are stored relative to the Lua root
-            std::filesystem::path srcPath = script.type == ScriptType::LUA
-                ? project->resolveLuaPath(script.path) : std::filesystem::path(script.path);
+            // Interpreted sources are stored relative to the configured script root.
+            std::filesystem::path srcPath = script.type == ScriptType::CPP
+                ? std::filesystem::path(script.path) : project->resolveLuaPath(script.path);
             if (srcPath.is_relative()) srcPath = projectPath / srcPath;
             bool srcExists = !script.path.empty() && std::filesystem::exists(srcPath);
             // a logic graph opens in the graph window
@@ -15721,15 +15728,9 @@ void editor::Properties::show(){
                         entry.type = type;
                         entry.enabled = true;
 
-                        if (type == ScriptType::CPP) {
-                            entry.headerPath = headerPath.generic_string();
-                            entry.path = sourcePath.generic_string();
-                            entry.className = name;
-                        } else if (type == ScriptType::LUA) {
-                            entry.headerPath.clear();
-                            entry.path = sourcePath.generic_string();
-                            entry.className = name; // module (file base) name
-                        }
+                        if (type == ScriptType::CPP) entry.headerPath = headerPath.generic_string();
+                        entry.path = sourcePath.generic_string();
+                        entry.className = name;
 
                         newScripts.push_back(entry);
 

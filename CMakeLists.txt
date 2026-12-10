@@ -385,8 +385,13 @@ set(BINDING_DIR "${CMAKE_SOURCE_DIR}/engine/core/script/binding")
 set(ENGINE_CORE_DIR "${CMAKE_SOURCE_DIR}/engine/core")
 set(API_SUGGESTIONS_HEADER "${GENERATED_DIR}/engine_api_suggestions.h")
 set(GENERATE_API_SCRIPT "${CMAKE_SOURCE_DIR}/generate_api_suggestions.py")
-# Lua stubs and documented headers, laid over engine-sdk
+# Language stubs and documented headers, laid over engine-sdk
 set(ENGINE_OVERLAY_DIR "${CMAKE_BINARY_DIR}/engine-overlay")
+set(ENGINE_API_STUBS
+    "${ENGINE_OVERLAY_DIR}/lua-api/doriax.lua"
+    "${ENGINE_OVERLAY_DIR}/python-api/doriax.pyi"
+    "${ENGINE_OVERLAY_DIR}/ruby-api/doriax.rbs"
+)
 # Reference descriptions for IDE hovers, from a doriax-docs checkout
 set(DORIAX_DOCS_DIR "${CMAKE_SOURCE_DIR}/../doriax-docs" CACHE PATH "doriax-docs checkout, for API descriptions in IDE hovers")
 # Relative paths start at the source dir, not the build dir
@@ -406,14 +411,29 @@ else()
     message(STATUS "doriax-docs not found, IDE hovers get no API descriptions")
 endif()
 
-file(GLOB BINDING_FILES CONFIGURE_DEPENDS "${BINDING_DIR}/*.cpp")
+file(GLOB BINDING_FILES CONFIGURE_DEPENDS "${BINDING_DIR}/*ClassesLua.cpp")
 file(GLOB_RECURSE ENGINE_HEADERS CONFIGURE_DEPENDS "${ENGINE_CORE_DIR}/*.h")
 
 add_custom_command(
-    OUTPUT ${API_SUGGESTIONS_HEADER} ${ENGINE_OVERLAY_DIR}/lua-api/doriax.lua
+    OUTPUT ${API_SUGGESTIONS_HEADER}
+           ${ENGINE_OVERLAY_DIR}/lua-api/doriax.lua
+           ${ENGINE_OVERLAY_DIR}/python-api/doriax.pyi
+           ${ENGINE_OVERLAY_DIR}/ruby-api/doriax.rbs
     COMMAND ${Python3_EXECUTABLE} ${GENERATE_API_SCRIPT}
             ${BINDING_DIR} ${API_SUGGESTIONS_HEADER} ${ENGINE_CORE_DIR} ${ENGINE_OVERLAY_DIR} ${API_DOCS_FILE}
-    DEPENDS ${GENERATE_API_SCRIPT} ${BINDING_FILES} ${ENGINE_HEADERS} ${API_DOCS_FILE}
+    DEPENDS ${GENERATE_API_SCRIPT} ${BINDING_FILES} ${ENGINE_HEADERS}
+            ${BINDING_DIR}/ActionClassesNative.cpp
+            ${BINDING_DIR}/CoreClassesNative.cpp
+            ${BINDING_DIR}/ECSClassesNative.cpp
+            ${BINDING_DIR}/IOClassesNative.cpp
+            ${BINDING_DIR}/MathClassesNative.cpp
+            ${BINDING_DIR}/ObjectClassesNative.cpp
+            ${BINDING_DIR}/ThreadClassesNative.cpp
+            ${BINDING_DIR}/UtilClassesNative.cpp
+            ${BINDING_DIR}/NativeBindings.h
+            ${BINDING_DIR}/NativeBindingBuilder.h
+            ${BINDING_DIR}/CoreNativeCustom.h
+            ${API_DOCS_FILE}
     COMMENT "Generating engine_api_suggestions.h, Lua stubs and documented headers"
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
@@ -543,7 +563,13 @@ set_property(
 include_directories (${EDITOR_DIR})
 
 add_custom_target(generate_shaders DEPENDS ${SHADERS_HEADER})
-add_custom_target(generate_api_suggestions DEPENDS ${API_SUGGESTIONS_HEADER} ${ENGINE_OVERLAY_DIR}/lua-api/doriax.lua)
+add_custom_target(generate_api_suggestions
+    DEPENDS
+        ${API_SUGGESTIONS_HEADER}
+        ${ENGINE_OVERLAY_DIR}/lua-api/doriax.lua
+        ${ENGINE_OVERLAY_DIR}/python-api/doriax.pyi
+        ${ENGINE_OVERLAY_DIR}/ruby-api/doriax.rbs
+)
 
 set(DORIAX_EDITOR_SOURCES
     ${EDITOR_DIR}/main.cpp
@@ -753,6 +779,11 @@ function(configure_doriax_editor_target target_name)
     )
 
     if(WIN32)
+        # MinGW needs extended section support for the large editor translation units.
+        if(MINGW)
+            target_compile_options(${target_name} PRIVATE -Wa,-mbig-obj)
+            target_compile_definitions(${target_name} PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
+        endif()
         # dbghelp resolves the crash-report backtrace; ws2_32 serves MCP.
         target_link_libraries(${target_name} PRIVATE winhttp shell32 dbghelp ws2_32)
     else()

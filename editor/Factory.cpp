@@ -421,6 +421,8 @@ std::string editor::Factory::formatScriptType(ScriptType type) {
     switch (type) {
         case ScriptType::CPP: return "ScriptType::CPP";
         case ScriptType::LUA: return "ScriptType::LUA";
+        case ScriptType::PYTHON: return "ScriptType::PYTHON";
+        case ScriptType::RUBY: return "ScriptType::RUBY";
         default: return "ScriptType::CPP";
     }
 }

@@ -97,8 +97,9 @@ void editor::Platform::platformLog(const int type, const char *fmt, va_list args
     va_end(sizeArgs);
     if (size < 0) return;
 
-    std::string message(static_cast<size_t>(size), '\0');
-    vsnprintf(message.data(), message.size() + 1, fmt, args);
+    std::string message(static_cast<size_t>(size) + 1, '\0');
+    vsnprintf(message.data(), message.size(), fmt, args);
+    message.resize(static_cast<size_t>(size));
 
     LogType logType = LogType::Info;
     switch (type) {

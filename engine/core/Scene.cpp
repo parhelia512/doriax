@@ -16,6 +16,7 @@
 #include "subsystem/NetworkSystem.h"
 #include "subsystem/PhysicsSystem.h"
 #include "manager/BundleManager.h"
+#include "script/ScriptRuntime.h"
 #include "object/EntityHandle.h"
 #include "util/Color.h"
 
@@ -52,7 +53,37 @@ void Scene::init(){
     uiEventState = UIEventState::NOT_SET;
 }
 
+void Scene::onComponentRemoved(Entity entity, ComponentId componentId) {
+    if (componentId == getComponentId<ScriptComponent>()) {
+        BundleManager::cleanupEntityScripts(this, entity);
+    }
+    for (const auto& pair : systems) {
+        pair.second->onComponentRemoved(entity, componentId);
+    }
+}
+
+void Scene::onEntityDestroyed(Entity entity, Signature signature) {
+    if (signature.test(getComponentId<ScriptComponent>())) {
+        BundleManager::cleanupEntityScripts(this, entity);
+    }
+    if (entity == viewCamera) viewCamera = NULL_ENTITY;
+    viewShaderParameters.erase(entity);
+    for (const auto& pair : systems) {
+        for (ComponentId componentId = 0; componentId < signature.size(); ++componentId) {
+            if (signature.test(componentId)) pair.second->onComponentRemoved(entity, componentId);
+        }
+    }
+}
+
 Scene::~Scene(){
+    std::vector<Entity> scriptEntities;
+    auto scripts = getComponentArray<ScriptComponent>();
+    scriptEntities.reserve(scripts->size());
+    for (size_t i = 0; i < scripts->size(); ++i) scriptEntities.push_back(scripts->getEntity(i));
+    for (Entity entity : scriptEntities) {
+        if (isEntityCreated(entity)) BundleManager::cleanupEntityScripts(this, entity);
+    }
+    ScriptRuntime::cleanupScripts(this);
     // sounds of a deleted scene would play on; not in destroy(), which also runs on view recreation
     getSystem<AudioSystem>()->stopSceneSounds();
     // a later scene at this address would find its bundle instances

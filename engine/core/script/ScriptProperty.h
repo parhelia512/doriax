@@ -7,6 +7,7 @@
 #include <string>
 #include <variant>
 
+#include "ScriptRuntimeHandle.h"
 #include "ecs/Entity.h"
 #include "math/Vector2.h"
 #include "math/Vector3.h"
@@ -66,7 +67,7 @@ namespace doriax {
 
         void* memberPtr = nullptr; // For editor use only
         void* ownedInstance = nullptr; // Wrapper created to fill an entity reference member
-        int luaRef = 0; // For Lua script instance
+        ScriptRuntimeHandle runtimeHandle;
 
         // Optional: Store the actual type name for editor UI/debugging
         std::string ptrTypeName; // e.g., "Mesh*", "Object*", "EntityHandle*"

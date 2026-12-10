@@ -1,0 +1,841 @@
+#ifdef MRB_PRESYM_ENUM
+enum mruby_presym {
+  MRB_OPSYM__not = 1,
+  MRB_OPSYM__mod = 2,
+  MRB_OPSYM__and = 3,
+  MRB_OPSYM__mul = 4,
+  MRB_OPSYM__add = 5,
+  MRB_OPSYM__sub = 6,
+  MRB_OPSYM__div = 7,
+  MRB_OPSYM__lt = 8,
+  MRB_OPSYM__gt = 9,
+  MRB_OPSYM__xor = 10,
+  MRB_OPSYM__tick = 11,
+  MRB_SYM__a = 12,
+  MRB_SYM__e = 13,
+  MRB_SYM__h = 14,
+  MRB_SYM__i = 15,
+  MRB_SYM__k = 16,
+  MRB_SYM__p = 17,
+  MRB_SYM__r = 18,
+  MRB_SYM__s = 19,
+  MRB_SYM__v = 20,
+  MRB_SYM__x = 21,
+  MRB_SYM__y = 22,
+  MRB_OPSYM__or = 23,
+  MRB_OPSYM__neg = 24,
+  MRB_OPSYM__neq = 25,
+  MRB_OPSYM__nmatch = 26,
+  MRB_OPSYM__pow = 28,
+  MRB_OPSYM__plus = 29,
+  MRB_OPSYM__minus = 30,
+  MRB_OPSYM__lshift = 31,
+  MRB_OPSYM__le = 32,
+  MRB_OPSYM__eq = 33,
+  MRB_OPSYM__match = 34,
+  MRB_OPSYM__ge = 35,
+  MRB_OPSYM__rshift = 36,
+  MRB_SYM__GC = 37,
+  MRB_OPSYM__aref = 38,
+  MRB_SYM__sv = 39,
+  MRB_OPSYM__cmp = 40,
+  MRB_OPSYM__eqq = 41,
+  MRB_SYM__NAN = 42,
+  MRB_OPSYM__aset = 43,
+  MRB_SYM__abs = 44,
+  MRB_SYM__ary = 45,
+  MRB_SYM__cmp = 46,
+  MRB_SYM__div = 47,
+  MRB_SYM__dup = 48,
+  MRB_SYM__end = 49,
+  MRB_SYM__idx = 50,
+  MRB_SYM__key = 51,
+  MRB_SYM__len = 52,
+  MRB_SYM__lim = 53,
+  MRB_SYM__map = 54,
+  MRB_SYM__max = 55,
+  MRB_SYM__mid = 56,
+  MRB_SYM__min = 57,
+  MRB_SYM__new = 58,
+  MRB_SYM__num = 59,
+  MRB_SYM__obj = 60,
+  MRB_SYM__pop = 61,
+  MRB_SYM__pos = 62,
+  MRB_SYM__quo = 63,
+  MRB_SYM__str = 64,
+  MRB_SYM__sub = 65,
+  MRB_SYM__sym = 66,
+  MRB_SYM__val = 67,
+  MRB_SYM__Hash = 68,
+  MRB_SYM__NONE = 69,
+  MRB_SYM__Proc = 70,
+  MRB_SYM_Q__all = 71,
+  MRB_SYM_Q__any = 72,
+  MRB_SYM__args = 73,
+  MRB_SYM__attr = 74,
+  MRB_SYM__call = 75,
+  MRB_SYM__ceil = 76,
+  MRB_SYM__chop = 77,
+  MRB_SYM__debt = 78,
+  MRB_SYM__each = 79,
+  MRB_SYM_Q__eql = 80,
+  MRB_SYM__fdiv = 81,
+  MRB_SYM__find = 82,
+  MRB_SYM__flag = 83,
+  MRB_SYM__full = 84,
+  MRB_SYM__grep = 85,
+  MRB_SYM__gsub = 86,
+  MRB_SYM__hash = 87,
+  MRB_SYM__join = 88,
+  MRB_SYM_Q__key = 89,
+  MRB_SYM__keys = 90,
+  MRB_SYM__last = 91,
+  MRB_SYM__live = 92,
+  MRB_SYM__loop = 93,
+  MRB_SYM_B__map = 94,
+  MRB_SYM__name = 95,
+  MRB_SYM_Q__nan = 96,
+  MRB_SYM__next = 97,
+  MRB_SYM_Q__nil = 98,
+  MRB_SYM__opts = 99,
+  MRB_SYM__plen = 100,
+  MRB_SYM__push = 101,
+  MRB_SYM__send = 102,
+  MRB_SYM__size = 103,
+  MRB_SYM__sort = 104,
+  MRB_SYM__stat = 105,
+  MRB_SYM__step = 106,
+  MRB_SYM_B__sub = 107,
+  MRB_SYM__succ = 108,
+  MRB_SYM__to_a = 109,
+  MRB_SYM__to_f = 110,
+  MRB_SYM__to_i = 111,
+  MRB_SYM__to_s = 112,
+  MRB_SYM__upto = 113,
+  MRB_SYM__vals = 114,
+  MRB_SYM__warn = 115,
+  MRB_IVSYM__args = 116,
+  MRB_IVSYM__name = 117,
+  MRB_SYM__Array = 118,
+  MRB_SYM__Class = 119,
+  MRB_SYM__Float = 120,
+  MRB_SYM__Range = 121,
+  MRB_SYM___keys = 122,
+  MRB_SYM__arity = 123,
+  MRB_SYM__ary_F = 124,
+  MRB_SYM__ary_T = 125,
+  MRB_SYM__assoc = 126,
+  MRB_SYM__begin = 127,
+  MRB_SYM__block = 128,
+  MRB_SYM__bytes = 129,
+  MRB_SYM__cause = 130,
+  MRB_SYM__chomp = 131,
+  MRB_SYM_B__chop = 132,
+  MRB_SYM__class = 133,
+  MRB_SYM__clear = 134,
+  MRB_SYM__clone = 135,
+  MRB_SYM__first = 136,
+  MRB_SYM__floor = 137,
+  MRB_SYM__found = 138,
+  MRB_SYM_B__gsub = 139,
+  MRB_SYM__index = 140,
+  MRB_SYM_Q__is_a = 141,
+  MRB_SYM__merge = 142,
+  MRB_SYM__other = 143,
+  MRB_SYM__print = 144,
+  MRB_SYM__raise = 145,
+  MRB_SYM__round = 146,
+  MRB_SYM__shift = 147,
+  MRB_SYM__slice = 148,
+  MRB_SYM_B__sort = 149,
+  MRB_SYM__split = 150,
+  MRB_SYM__start = 151,
+  MRB_SYM__state = 152,
+  MRB_SYM__store = 153,
+  MRB_SYM__times = 154,
+  MRB_SYM__Fixnum = 155,
+  MRB_SYM__Kernel = 156,
+  MRB_SYM__Module = 157,
+  MRB_SYM__Object = 158,
+  MRB_SYM__String = 159,
+  MRB_SYM__Symbol = 160,
+  MRB_SYM____id__ = 161,
+  MRB_SYM_B__chomp = 162,
+  MRB_SYM__concat = 163,
+  MRB_SYM__delete = 164,
+  MRB_SYM__detect = 165,
+  MRB_SYM__divmod = 166,
+  MRB_SYM__downto = 167,
+  MRB_SYM_Q__empty = 168,
+  MRB_SYM__enable = 169,
+  MRB_SYM_Q__equal = 170,
+  MRB_SYM__extend = 171,
+  MRB_SYM__freeze = 172,
+  MRB_SYM__ifnone = 173,
+  MRB_SYM__inject = 174,
+  MRB_SYM__intern = 175,
+  MRB_SYM__lambda = 176,
+  MRB_SYM__length = 177,
+  MRB_SYM__offset = 178,
+  MRB_SYM__others = 179,
+  MRB_SYM__public = 180,
+  MRB_SYM__rassoc = 181,
+  MRB_SYM__reduce = 182,
+  MRB_SYM__rehash = 183,
+  MRB_SYM__reject = 184,
+  MRB_SYM__result = 185,
+  MRB_SYM__rindex = 186,
+  MRB_SYM__select = 187,
+  MRB_SYM__string = 188,
+  MRB_SYM__to_int = 189,
+  MRB_SYM__to_str = 190,
+  MRB_SYM__to_sym = 191,
+  MRB_SYM__upcase = 192,
+  MRB_SYM_Q__value = 193,
+  MRB_SYM__values = 194,
+  MRB_SYM__Integer = 195,
+  MRB_SYM__Numeric = 196,
+  MRB_SYM__Warning = 197,
+  MRB_SYM____merge = 198,
+  MRB_SYM__collect = 199,
+  MRB_SYM__default = 200,
+  MRB_SYM__disable = 201,
+  MRB_SYM__entries = 202,
+  MRB_SYM_Q__finite = 203,
+  MRB_SYM_Q__frozen = 204,
+  MRB_SYM__getbyte = 205,
+  MRB_SYM__include = 206,
+  MRB_SYM__inspect = 207,
+  MRB_SYM_Q__member = 208,
+  MRB_SYM__message = 209,
+  MRB_SYM__pattern = 210,
+  MRB_SYM__pointer = 211,
+  MRB_SYM__prepend = 212,
+  MRB_SYM__private = 213,
+  MRB_SYM_B__reject = 214,
+  MRB_SYM__replace = 215,
+  MRB_SYM__require = 216,
+  MRB_SYM__reverse = 217,
+  MRB_SYM_B__select = 218,
+  MRB_SYM__sep_len = 219,
+  MRB_SYM__setbyte = 220,
+  MRB_SYM__to_enum = 221,
+  MRB_SYM__to_hash = 222,
+  MRB_SYM__to_proc = 223,
+  MRB_SYM__unshift = 224,
+  MRB_SYM_B__upcase = 225,
+  MRB_SYM__INFINITY = 226,
+  MRB_SYM__KeyError = 227,
+  MRB_SYM__NilClass = 228,
+  MRB_SYM____delete = 229,
+  MRB_SYM____ensure = 230,
+  MRB_SYM____except = 231,
+  MRB_SYM____send__ = 232,
+  MRB_SYM____svalue = 233,
+  MRB_SYM__allocate = 234,
+  MRB_SYM__autoload = 235,
+  MRB_SYM_Q__between = 236,
+  MRB_SYM__bytesize = 237,
+  MRB_SYM_B__collect = 238,
+  MRB_SYM_E__default = 239,
+  MRB_SYM__downcase = 240,
+  MRB_SYM__each_key = 241,
+  MRB_SYM__extended = 242,
+  MRB_SYM__find_all = 243,
+  MRB_SYM_Q__has_key = 244,
+  MRB_SYM_Q__include = 245,
+  MRB_SYM__included = 246,
+  MRB_SYM_Q__kind_of = 247,
+  MRB_SYM__receiver = 248,
+  MRB_SYM_B__reverse = 249,
+  MRB_SYM__self_len = 250,
+  MRB_SYM__str_each = 251,
+  MRB_SYM__truncate = 252,
+  MRB_IVSYM__receiver = 253,
+  MRB_SYM__Exception = 254,
+  MRB_SYM__NameError = 255,
+  MRB_SYM__TrueClass = 256,
+  MRB_SYM__TypeError = 257,
+  MRB_SYM____compact = 258,
+  MRB_SYM____outer__ = 259,
+  MRB_SYM___sys_fail = 260,
+  MRB_SYM__ancestors = 261,
+  MRB_SYM_Q__autoload = 262,
+  MRB_SYM__backtrace = 263,
+  MRB_SYM__byteindex = 264,
+  MRB_SYM__byteslice = 265,
+  MRB_SYM__const_get = 266,
+  MRB_SYM__const_set = 267,
+  MRB_SYM__delete_at = 268,
+  MRB_SYM_B__downcase = 269,
+  MRB_SYM__each_byte = 270,
+  MRB_SYM__each_line = 271,
+  MRB_SYM__exception = 272,
+  MRB_SYM_Q__infinite = 273,
+  MRB_SYM__inherited = 274,
+  MRB_SYM_Q__iterator = 275,
+  MRB_SYM__object_id = 276,
+  MRB_SYM__partition = 277,
+  MRB_SYM__prepended = 278,
+  MRB_SYM__protected = 279,
+  MRB_SYM__separator = 280,
+  MRB_SYM__Comparable = 281,
+  MRB_SYM__Enumerable = 282,
+  MRB_SYM__FalseClass = 283,
+  MRB_SYM__IndexError = 284,
+  MRB_SYM__RangeError = 285,
+  MRB_SYM____case_eqq = 286,
+  MRB_SYM____num_to_a = 287,
+  MRB_SYM__byterindex = 288,
+  MRB_SYM__bytesplice = 289,
+  MRB_SYM__capitalize = 290,
+  MRB_SYM__class_eval = 291,
+  MRB_SYM__deprecated = 292,
+  MRB_SYM__each_index = 293,
+  MRB_SYM__each_value = 294,
+  MRB_SYM_Q__has_value = 295,
+  MRB_SYM__initialize = 296,
+  MRB_SYM__step_limit = 297,
+  MRB_SYM__step_ratio = 298,
+  MRB_SYM__superclass = 299,
+  MRB_SYM__BasicObject = 300,
+  MRB_SYM__FrozenError = 301,
+  MRB_SYM__RUBY_ENGINE = 302,
+  MRB_SYM__RegexpError = 303,
+  MRB_SYM__ScriptError = 304,
+  MRB_SYM__SyntaxError = 305,
+  MRB_SYM____svalue_eq = 306,
+  MRB_SYM__attr_reader = 307,
+  MRB_SYM__attr_writer = 308,
+  MRB_SYM_B__capitalize = 309,
+  MRB_SYM__const_added = 310,
+  MRB_SYM__deconstruct = 311,
+  MRB_SYM__module_eval = 312,
+  MRB_SYM_Q__respond_to = 313,
+  MRB_SYM_E__step_limit = 314,
+  MRB_SYM_E__step_ratio = 315,
+  MRB_SYM__RUBY_VERSION = 316,
+  MRB_SYM__RuntimeError = 317,
+  MRB_SYM____ENCODING__ = 318,
+  MRB_SYM____attached__ = 319,
+  MRB_SYM____pat_values = 320,
+  MRB_SYM__alias_method = 321,
+  MRB_SYM_Q__block_given = 322,
+  MRB_SYM__default_proc = 323,
+  MRB_SYM_Q__exclude_end = 324,
+  MRB_SYM__generational = 325,
+  MRB_SYM_Q__instance_of = 326,
+  MRB_SYM__method_added = 327,
+  MRB_SYM__remove_const = 328,
+  MRB_SYM__symbol_count = 329,
+  MRB_SYM__undef_method = 330,
+  MRB_SYM__ArgumentError = 331,
+  MRB_SYM__MRUBY_VERSION = 332,
+  MRB_SYM__NoMemoryError = 333,
+  MRB_SYM__NoMethodError = 334,
+  MRB_SYM__StandardError = 335,
+  MRB_SYM__StopIteration = 336,
+  MRB_SYM____backtrace__ = 337,
+  MRB_SYM____classname__ = 338,
+  MRB_SYM____sub_replace = 339,
+  MRB_SYM____update_hash = 340,
+  MRB_SYM__attr_accessor = 341,
+  MRB_SYM__const_missing = 342,
+  MRB_SYM_E__default_proc = 343,
+  MRB_SYM__define_method = 344,
+  MRB_SYM__extend_object = 345,
+  MRB_SYM__instance_eval = 346,
+  MRB_SYM__set_backtrace = 347,
+  MRB_SYM__LocalJumpError = 348,
+  MRB_SYM__MRUBY_PLATFORM = 349,
+  MRB_SYM__MRUBY_REVISION = 350,
+  MRB_SYM____upto_endless = 351,
+  MRB_SYM_Q__const_defined = 352,
+  MRB_SYM__interval_ratio = 353,
+  MRB_SYM__method_missing = 354,
+  MRB_SYM__method_removed = 355,
+  MRB_SYM__paragraph_mode = 356,
+  MRB_SYM__MRUBY_COPYRIGHT = 357,
+  MRB_SYM__SystemCallError = 358,
+  MRB_SYM____const_flags__ = 359,
+  MRB_SYM_Q____defined_cvar = 360,
+  MRB_SYM_Q____defined_gvar = 361,
+  MRB_SYM_Q____defined_ivar = 362,
+  MRB_SYM__append_features = 363,
+  MRB_SYM__each_with_index = 364,
+  MRB_SYM__initialize_copy = 365,
+  MRB_SYM_E__interval_ratio = 366,
+  MRB_SYM__malloc_increase = 367,
+  MRB_SYM_Q__method_defined = 368,
+  MRB_SYM__module_function = 369,
+  MRB_SYM__public_constant = 370,
+  MRB_SYM__FloatDomainError = 371,
+  MRB_SYM__MRUBY_RELEASE_NO = 372,
+  MRB_SYM__SystemStackError = 373,
+  MRB_SYM_Q____defined_const = 374,
+  MRB_SYM_Q____defined_super = 375,
+  MRB_SYM_Q____defined_yield = 376,
+  MRB_SYM__deconstruct_keys = 377,
+  MRB_SYM__malloc_threshold = 378,
+  MRB_SYM__method_undefined = 379,
+  MRB_SYM__prepend_features = 380,
+  MRB_SYM__private_constant = 381,
+  MRB_SYM__MRUBY_DESCRIPTION = 382,
+  MRB_SYM__ZeroDivisionError = 383,
+  MRB_SYM_Q____defined_method = 384,
+  MRB_SYM__generational_mode = 385,
+  MRB_SYM_E__malloc_threshold = 386,
+  MRB_SYM__MRUBY_RELEASE_DATE = 387,
+  MRB_SYM__deprecate_constant = 388,
+  MRB_SYM_E__generational_mode = 389,
+  MRB_SYM__NotImplementedError = 390,
+  MRB_SYM__RUBY_ENGINE_VERSION = 391,
+  MRB_SYM_Q____method_recursive = 392,
+  MRB_SYM__compare_by_identity = 393,
+  MRB_SYM__public_class_method = 394,
+  MRB_SYM_Q__respond_to_missing = 395,
+  MRB_SYM_Q____defined_method_on = 396,
+  MRB_SYM_Q__compare_by_identity = 397,
+  MRB_SYM__dynamic_symbol_count = 398,
+  MRB_SYM__private_class_method = 399,
+  MRB_SYM____coerce_step_counter = 400,
+  MRB_SYM_Q____defined_const_path = 401,
+  MRB_SYM__NoMatchingPatternError = 402,
+  MRB_SYM__singleton_method_added = 403,
+  MRB_SYM__remove_instance_variable = 404,
+  MRB_SYM__singleton_method_removed = 405,
+  MRB_SYM__singleton_method_undefined = 406,
+  MRB_SYM__pc = 407,
+  MRB_SYM__env = 408,
+  MRB_SYM__proc = 409,
+  MRB_SYM__recv = 410,
+  MRB_SYM__Binding = 411,
+  MRB_SYM__binding = 412,
+  MRB_SYM__local_variables = 413,
+  MRB_SYM__source_location = 414,
+  MRB_SYM__TOPLEVEL_BINDING = 415,
+  MRB_SYM__local_variable_get = 416,
+  MRB_SYM__local_variable_set = 417,
+  MRB_SYM_Q__local_variable_defined = 418,
+  MRB_SYM__eval = 419,
+};
+#else
+#define MRB_OPSYM__not 1
+#define MRB_OPSYM__mod 2
+#define MRB_OPSYM__and 3
+#define MRB_OPSYM__mul 4
+#define MRB_OPSYM__add 5
+#define MRB_OPSYM__sub 6
+#define MRB_OPSYM__div 7
+#define MRB_OPSYM__lt 8
+#define MRB_OPSYM__gt 9
+#define MRB_OPSYM__xor 10
+#define MRB_OPSYM__tick 11
+#define MRB_SYM__a 12
+#define MRB_SYM__e 13
+#define MRB_SYM__h 14
+#define MRB_SYM__i 15
+#define MRB_SYM__k 16
+#define MRB_SYM__p 17
+#define MRB_SYM__r 18
+#define MRB_SYM__s 19
+#define MRB_SYM__v 20
+#define MRB_SYM__x 21
+#define MRB_SYM__y 22
+#define MRB_OPSYM__or 23
+#define MRB_OPSYM__neg 24
+#define MRB_OPSYM__neq 25
+#define MRB_OPSYM__nmatch 26
+#define MRB_OPSYM__pow 28
+#define MRB_OPSYM__plus 29
+#define MRB_OPSYM__minus 30
+#define MRB_OPSYM__lshift 31
+#define MRB_OPSYM__le 32
+#define MRB_OPSYM__eq 33
+#define MRB_OPSYM__match 34
+#define MRB_OPSYM__ge 35
+#define MRB_OPSYM__rshift 36
+#define MRB_SYM__GC 37
+#define MRB_OPSYM__aref 38
+#define MRB_SYM__sv 39
+#define MRB_OPSYM__cmp 40
+#define MRB_OPSYM__eqq 41
+#define MRB_SYM__NAN 42
+#define MRB_OPSYM__aset 43
+#define MRB_SYM__abs 44
+#define MRB_SYM__ary 45
+#define MRB_SYM__cmp 46
+#define MRB_SYM__div 47
+#define MRB_SYM__dup 48
+#define MRB_SYM__end 49
+#define MRB_SYM__idx 50
+#define MRB_SYM__key 51
+#define MRB_SYM__len 52
+#define MRB_SYM__lim 53
+#define MRB_SYM__map 54
+#define MRB_SYM__max 55
+#define MRB_SYM__mid 56
+#define MRB_SYM__min 57
+#define MRB_SYM__new 58
+#define MRB_SYM__num 59
+#define MRB_SYM__obj 60
+#define MRB_SYM__pop 61
+#define MRB_SYM__pos 62
+#define MRB_SYM__quo 63
+#define MRB_SYM__str 64
+#define MRB_SYM__sub 65
+#define MRB_SYM__sym 66
+#define MRB_SYM__val 67
+#define MRB_SYM__Hash 68
+#define MRB_SYM__NONE 69
+#define MRB_SYM__Proc 70
+#define MRB_SYM_Q__all 71
+#define MRB_SYM_Q__any 72
+#define MRB_SYM__args 73
+#define MRB_SYM__attr 74
+#define MRB_SYM__call 75
+#define MRB_SYM__ceil 76
+#define MRB_SYM__chop 77
+#define MRB_SYM__debt 78
+#define MRB_SYM__each 79
+#define MRB_SYM_Q__eql 80
+#define MRB_SYM__fdiv 81
+#define MRB_SYM__find 82
+#define MRB_SYM__flag 83
+#define MRB_SYM__full 84
+#define MRB_SYM__grep 85
+#define MRB_SYM__gsub 86
+#define MRB_SYM__hash 87
+#define MRB_SYM__join 88
+#define MRB_SYM_Q__key 89
+#define MRB_SYM__keys 90
+#define MRB_SYM__last 91
+#define MRB_SYM__live 92
+#define MRB_SYM__loop 93
+#define MRB_SYM_B__map 94
+#define MRB_SYM__name 95
+#define MRB_SYM_Q__nan 96
+#define MRB_SYM__next 97
+#define MRB_SYM_Q__nil 98
+#define MRB_SYM__opts 99
+#define MRB_SYM__plen 100
+#define MRB_SYM__push 101
+#define MRB_SYM__send 102
+#define MRB_SYM__size 103
+#define MRB_SYM__sort 104
+#define MRB_SYM__stat 105
+#define MRB_SYM__step 106
+#define MRB_SYM_B__sub 107
+#define MRB_SYM__succ 108
+#define MRB_SYM__to_a 109
+#define MRB_SYM__to_f 110
+#define MRB_SYM__to_i 111
+#define MRB_SYM__to_s 112
+#define MRB_SYM__upto 113
+#define MRB_SYM__vals 114
+#define MRB_SYM__warn 115
+#define MRB_IVSYM__args 116
+#define MRB_IVSYM__name 117
+#define MRB_SYM__Array 118
+#define MRB_SYM__Class 119
+#define MRB_SYM__Float 120
+#define MRB_SYM__Range 121
+#define MRB_SYM___keys 122
+#define MRB_SYM__arity 123
+#define MRB_SYM__ary_F 124
+#define MRB_SYM__ary_T 125
+#define MRB_SYM__assoc 126
+#define MRB_SYM__begin 127
+#define MRB_SYM__block 128
+#define MRB_SYM__bytes 129
+#define MRB_SYM__cause 130
+#define MRB_SYM__chomp 131
+#define MRB_SYM_B__chop 132
+#define MRB_SYM__class 133
+#define MRB_SYM__clear 134
+#define MRB_SYM__clone 135
+#define MRB_SYM__first 136
+#define MRB_SYM__floor 137
+#define MRB_SYM__found 138
+#define MRB_SYM_B__gsub 139
+#define MRB_SYM__index 140
+#define MRB_SYM_Q__is_a 141
+#define MRB_SYM__merge 142
+#define MRB_SYM__other 143
+#define MRB_SYM__print 144
+#define MRB_SYM__raise 145
+#define MRB_SYM__round 146
+#define MRB_SYM__shift 147
+#define MRB_SYM__slice 148
+#define MRB_SYM_B__sort 149
+#define MRB_SYM__split 150
+#define MRB_SYM__start 151
+#define MRB_SYM__state 152
+#define MRB_SYM__store 153
+#define MRB_SYM__times 154
+#define MRB_SYM__Fixnum 155
+#define MRB_SYM__Kernel 156
+#define MRB_SYM__Module 157
+#define MRB_SYM__Object 158
+#define MRB_SYM__String 159
+#define MRB_SYM__Symbol 160
+#define MRB_SYM____id__ 161
+#define MRB_SYM_B__chomp 162
+#define MRB_SYM__concat 163
+#define MRB_SYM__delete 164
+#define MRB_SYM__detect 165
+#define MRB_SYM__divmod 166
+#define MRB_SYM__downto 167
+#define MRB_SYM_Q__empty 168
+#define MRB_SYM__enable 169
+#define MRB_SYM_Q__equal 170
+#define MRB_SYM__extend 171
+#define MRB_SYM__freeze 172
+#define MRB_SYM__ifnone 173
+#define MRB_SYM__inject 174
+#define MRB_SYM__intern 175
+#define MRB_SYM__lambda 176
+#define MRB_SYM__length 177
+#define MRB_SYM__offset 178
+#define MRB_SYM__others 179
+#define MRB_SYM__public 180
+#define MRB_SYM__rassoc 181
+#define MRB_SYM__reduce 182
+#define MRB_SYM__rehash 183
+#define MRB_SYM__reject 184
+#define MRB_SYM__result 185
+#define MRB_SYM__rindex 186
+#define MRB_SYM__select 187
+#define MRB_SYM__string 188
+#define MRB_SYM__to_int 189
+#define MRB_SYM__to_str 190
+#define MRB_SYM__to_sym 191
+#define MRB_SYM__upcase 192
+#define MRB_SYM_Q__value 193
+#define MRB_SYM__values 194
+#define MRB_SYM__Integer 195
+#define MRB_SYM__Numeric 196
+#define MRB_SYM__Warning 197
+#define MRB_SYM____merge 198
+#define MRB_SYM__collect 199
+#define MRB_SYM__default 200
+#define MRB_SYM__disable 201
+#define MRB_SYM__entries 202
+#define MRB_SYM_Q__finite 203
+#define MRB_SYM_Q__frozen 204
+#define MRB_SYM__getbyte 205
+#define MRB_SYM__include 206
+#define MRB_SYM__inspect 207
+#define MRB_SYM_Q__member 208
+#define MRB_SYM__message 209
+#define MRB_SYM__pattern 210
+#define MRB_SYM__pointer 211
+#define MRB_SYM__prepend 212
+#define MRB_SYM__private 213
+#define MRB_SYM_B__reject 214
+#define MRB_SYM__replace 215
+#define MRB_SYM__require 216
+#define MRB_SYM__reverse 217
+#define MRB_SYM_B__select 218
+#define MRB_SYM__sep_len 219
+#define MRB_SYM__setbyte 220
+#define MRB_SYM__to_enum 221
+#define MRB_SYM__to_hash 222
+#define MRB_SYM__to_proc 223
+#define MRB_SYM__unshift 224
+#define MRB_SYM_B__upcase 225
+#define MRB_SYM__INFINITY 226
+#define MRB_SYM__KeyError 227
+#define MRB_SYM__NilClass 228
+#define MRB_SYM____delete 229
+#define MRB_SYM____ensure 230
+#define MRB_SYM____except 231
+#define MRB_SYM____send__ 232
+#define MRB_SYM____svalue 233
+#define MRB_SYM__allocate 234
+#define MRB_SYM__autoload 235
+#define MRB_SYM_Q__between 236
+#define MRB_SYM__bytesize 237
+#define MRB_SYM_B__collect 238
+#define MRB_SYM_E__default 239
+#define MRB_SYM__downcase 240
+#define MRB_SYM__each_key 241
+#define MRB_SYM__extended 242
+#define MRB_SYM__find_all 243
+#define MRB_SYM_Q__has_key 244
+#define MRB_SYM_Q__include 245
+#define MRB_SYM__included 246
+#define MRB_SYM_Q__kind_of 247
+#define MRB_SYM__receiver 248
+#define MRB_SYM_B__reverse 249
+#define MRB_SYM__self_len 250
+#define MRB_SYM__str_each 251
+#define MRB_SYM__truncate 252
+#define MRB_IVSYM__receiver 253
+#define MRB_SYM__Exception 254
+#define MRB_SYM__NameError 255
+#define MRB_SYM__TrueClass 256
+#define MRB_SYM__TypeError 257
+#define MRB_SYM____compact 258
+#define MRB_SYM____outer__ 259
+#define MRB_SYM___sys_fail 260
+#define MRB_SYM__ancestors 261
+#define MRB_SYM_Q__autoload 262
+#define MRB_SYM__backtrace 263
+#define MRB_SYM__byteindex 264
+#define MRB_SYM__byteslice 265
+#define MRB_SYM__const_get 266
+#define MRB_SYM__const_set 267
+#define MRB_SYM__delete_at 268
+#define MRB_SYM_B__downcase 269
+#define MRB_SYM__each_byte 270
+#define MRB_SYM__each_line 271
+#define MRB_SYM__exception 272
+#define MRB_SYM_Q__infinite 273
+#define MRB_SYM__inherited 274
+#define MRB_SYM_Q__iterator 275
+#define MRB_SYM__object_id 276
+#define MRB_SYM__partition 277
+#define MRB_SYM__prepended 278
+#define MRB_SYM__protected 279
+#define MRB_SYM__separator 280
+#define MRB_SYM__Comparable 281
+#define MRB_SYM__Enumerable 282
+#define MRB_SYM__FalseClass 283
+#define MRB_SYM__IndexError 284
+#define MRB_SYM__RangeError 285
+#define MRB_SYM____case_eqq 286
+#define MRB_SYM____num_to_a 287
+#define MRB_SYM__byterindex 288
+#define MRB_SYM__bytesplice 289
+#define MRB_SYM__capitalize 290
+#define MRB_SYM__class_eval 291
+#define MRB_SYM__deprecated 292
+#define MRB_SYM__each_index 293
+#define MRB_SYM__each_value 294
+#define MRB_SYM_Q__has_value 295
+#define MRB_SYM__initialize 296
+#define MRB_SYM__step_limit 297
+#define MRB_SYM__step_ratio 298
+#define MRB_SYM__superclass 299
+#define MRB_SYM__BasicObject 300
+#define MRB_SYM__FrozenError 301
+#define MRB_SYM__RUBY_ENGINE 302
+#define MRB_SYM__RegexpError 303
+#define MRB_SYM__ScriptError 304
+#define MRB_SYM__SyntaxError 305
+#define MRB_SYM____svalue_eq 306
+#define MRB_SYM__attr_reader 307
+#define MRB_SYM__attr_writer 308
+#define MRB_SYM_B__capitalize 309
+#define MRB_SYM__const_added 310
+#define MRB_SYM__deconstruct 311
+#define MRB_SYM__module_eval 312
+#define MRB_SYM_Q__respond_to 313
+#define MRB_SYM_E__step_limit 314
+#define MRB_SYM_E__step_ratio 315
+#define MRB_SYM__RUBY_VERSION 316
+#define MRB_SYM__RuntimeError 317
+#define MRB_SYM____ENCODING__ 318
+#define MRB_SYM____attached__ 319
+#define MRB_SYM____pat_values 320
+#define MRB_SYM__alias_method 321
+#define MRB_SYM_Q__block_given 322
+#define MRB_SYM__default_proc 323
+#define MRB_SYM_Q__exclude_end 324
+#define MRB_SYM__generational 325
+#define MRB_SYM_Q__instance_of 326
+#define MRB_SYM__method_added 327
+#define MRB_SYM__remove_const 328
+#define MRB_SYM__symbol_count 329
+#define MRB_SYM__undef_method 330
+#define MRB_SYM__ArgumentError 331
+#define MRB_SYM__MRUBY_VERSION 332
+#define MRB_SYM__NoMemoryError 333
+#define MRB_SYM__NoMethodError 334
+#define MRB_SYM__StandardError 335
+#define MRB_SYM__StopIteration 336
+#define MRB_SYM____backtrace__ 337
+#define MRB_SYM____classname__ 338
+#define MRB_SYM____sub_replace 339
+#define MRB_SYM____update_hash 340
+#define MRB_SYM__attr_accessor 341
+#define MRB_SYM__const_missing 342
+#define MRB_SYM_E__default_proc 343
+#define MRB_SYM__define_method 344
+#define MRB_SYM__extend_object 345
+#define MRB_SYM__instance_eval 346
+#define MRB_SYM__set_backtrace 347
+#define MRB_SYM__LocalJumpError 348
+#define MRB_SYM__MRUBY_PLATFORM 349
+#define MRB_SYM__MRUBY_REVISION 350
+#define MRB_SYM____upto_endless 351
+#define MRB_SYM_Q__const_defined 352
+#define MRB_SYM__interval_ratio 353
+#define MRB_SYM__method_missing 354
+#define MRB_SYM__method_removed 355
+#define MRB_SYM__paragraph_mode 356
+#define MRB_SYM__MRUBY_COPYRIGHT 357
+#define MRB_SYM__SystemCallError 358
+#define MRB_SYM____const_flags__ 359
+#define MRB_SYM_Q____defined_cvar 360
+#define MRB_SYM_Q____defined_gvar 361
+#define MRB_SYM_Q____defined_ivar 362
+#define MRB_SYM__append_features 363
+#define MRB_SYM__each_with_index 364
+#define MRB_SYM__initialize_copy 365
+#define MRB_SYM_E__interval_ratio 366
+#define MRB_SYM__malloc_increase 367
+#define MRB_SYM_Q__method_defined 368
+#define MRB_SYM__module_function 369
+#define MRB_SYM__public_constant 370
+#define MRB_SYM__FloatDomainError 371
+#define MRB_SYM__MRUBY_RELEASE_NO 372
+#define MRB_SYM__SystemStackError 373
+#define MRB_SYM_Q____defined_const 374
+#define MRB_SYM_Q____defined_super 375
+#define MRB_SYM_Q____defined_yield 376
+#define MRB_SYM__deconstruct_keys 377
+#define MRB_SYM__malloc_threshold 378
+#define MRB_SYM__method_undefined 379
+#define MRB_SYM__prepend_features 380
+#define MRB_SYM__private_constant 381
+#define MRB_SYM__MRUBY_DESCRIPTION 382
+#define MRB_SYM__ZeroDivisionError 383
+#define MRB_SYM_Q____defined_method 384
+#define MRB_SYM__generational_mode 385
+#define MRB_SYM_E__malloc_threshold 386
+#define MRB_SYM__MRUBY_RELEASE_DATE 387
+#define MRB_SYM__deprecate_constant 388
+#define MRB_SYM_E__generational_mode 389
+#define MRB_SYM__NotImplementedError 390
+#define MRB_SYM__RUBY_ENGINE_VERSION 391
+#define MRB_SYM_Q____method_recursive 392
+#define MRB_SYM__compare_by_identity 393
+#define MRB_SYM__public_class_method 394
+#define MRB_SYM_Q__respond_to_missing 395
+#define MRB_SYM_Q____defined_method_on 396
+#define MRB_SYM_Q__compare_by_identity 397
+#define MRB_SYM__dynamic_symbol_count 398
+#define MRB_SYM__private_class_method 399
+#define MRB_SYM____coerce_step_counter 400
+#define MRB_SYM_Q____defined_const_path 401
+#define MRB_SYM__NoMatchingPatternError 402
+#define MRB_SYM__singleton_method_added 403
+#define MRB_SYM__remove_instance_variable 404
+#define MRB_SYM__singleton_method_removed 405
+#define MRB_SYM__singleton_method_undefined 406
+#define MRB_SYM__pc 407
+#define MRB_SYM__env 408
+#define MRB_SYM__proc 409
+#define MRB_SYM__recv 410
+#define MRB_SYM__Binding 411
+#define MRB_SYM__binding 412
+#define MRB_SYM__local_variables 413
+#define MRB_SYM__source_location 414
+#define MRB_SYM__TOPLEVEL_BINDING 415
+#define MRB_SYM__local_variable_get 416
+#define MRB_SYM__local_variable_set 417
+#define MRB_SYM_Q__local_variable_defined 418
+#define MRB_SYM__eval 419
+#endif

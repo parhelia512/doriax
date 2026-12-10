@@ -22,6 +22,8 @@ private:
         CPP_SUBCLASS,
         CPP_SCRIPT_CLASS,
         LUA,
+        PYTHON,
+        RUBY,
         LOGIC,
     };
 
@@ -47,7 +49,7 @@ private:
 
     fs::path makeHeaderPath(const std::string& className) const;
     fs::path makeSourcePath(const std::string& className) const;
-    fs::path makeLuaPath(const std::string& moduleName) const;
+    ScriptType creationScriptType() const;
 
     void writeFiles(const fs::path& headerPath,
                     const fs::path& sourcePath,

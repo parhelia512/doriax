@@ -1235,6 +1235,8 @@ std::string editor::Stream::scriptTypeToString(ScriptType type) {
     switch (type) {
         case ScriptType::CPP: return "cpp";
         case ScriptType::LUA: return "lua";
+        case ScriptType::PYTHON: return "python";
+        case ScriptType::RUBY: return "ruby";
         default:              return "cpp";
     }
 }
@@ -1242,6 +1244,8 @@ std::string editor::Stream::scriptTypeToString(ScriptType type) {
 ScriptType editor::Stream::stringToScriptType(const std::string& str) {
     if (str == "lua") return ScriptType::LUA;
     if (str == "cpp") return ScriptType::CPP;
+    if (str == "python" || str == "py") return ScriptType::PYTHON;
+    if (str == "ruby" || str == "rb") return ScriptType::RUBY;
 
     // Backward compatibility: projects saved before ScriptType was reduced to
     // CPP/LUA used these three values. Remove these branches once support for

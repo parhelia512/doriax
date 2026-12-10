@@ -65,6 +65,7 @@
 #include "Engine.h"
 #include "pool/ShaderPool.h"
 #include "shader/ShaderBuilder.h"
+#include "script/ScriptRuntime.h"
 #include "SceneManager.h"
 #include "BundleManager.h"
 
@@ -383,6 +384,15 @@ editor::Project::Project(){
     });
 }
 
+editor::Project::~Project() {
+    waitForPlaySessionToFinish();
+    for (auto& sceneProject : scenes) deleteSceneProject(&sceneProject);
+    scenes.clear();
+    BundleManager::clearAll();
+    BundleManager::resetScriptCallbacks();
+    LuaBinding::setScriptPathResolver(nullptr);
+}
+
 fs::path editor::Project::normalizeToProjectRelative(const fs::path& path) const {
     if (path.empty()) {
         return {};
@@ -528,10 +538,10 @@ bool editor::Project::remapScriptPathsInRegistry(EntityRegistry* registry, const
     for (size_t i = 0; i < scriptsArray->size(); ++i) {
         ScriptComponent& scriptComponent = scriptsArray->getComponentFromIndex(i);
         for (auto& scriptEntry : scriptComponent.scripts) {
-            const bool isLua = scriptEntry.type == ScriptType::LUA;
+            const bool usesScriptRoot = scriptEntry.type != ScriptType::CPP;
             changed |= remapScriptEntryPaths(scriptEntry,
-                                             isLua ? oldLuaRelative : oldRelative,
-                                             isLua ? newLuaRelative : newRelative);
+                                             usesScriptRoot ? oldLuaRelative : oldRelative,
+                                             usesScriptRoot ? newLuaRelative : newRelative);
         }
     }
 
@@ -556,7 +566,7 @@ bool editor::Project::cleanupScriptPathsInRegistry(EntityRegistry* registry, con
         scriptComponent.scripts.erase(
             std::remove_if(scriptComponent.scripts.begin(), scriptComponent.scripts.end(),
                 [&deletedRelative, &deletedLuaRelative](const ScriptEntry& scriptEntry) {
-                    if (scriptEntry.type == ScriptType::LUA) {
+                    if (scriptEntry.type != ScriptType::CPP) {
                         return matchesRelativeString(deletedLuaRelative, scriptEntry.path);
                     }
                     return matchesRelativeString(deletedRelative, scriptEntry.path) ||
@@ -998,7 +1008,7 @@ bool editor::Project::visitLuaPathsInRegistry(EntityRegistry* registry, const st
     for (size_t i = 0; i < scriptsArray->size(); i++) {
         ScriptComponent& scriptComponent = scriptsArray->getComponentFromIndex(i);
         for (auto& scriptEntry : scriptComponent.scripts) {
-            if (scriptEntry.type != ScriptType::LUA) {
+            if (scriptEntry.type == ScriptType::CPP) {
                 continue;
             }
             changed |= transform(scriptEntry.path);
@@ -4665,7 +4675,7 @@ void editor::Project::updateSceneCppScripts(SceneProject* sceneProject) {
 
         // a disabled script is built too, only not created
         for (const auto& scriptEntry : scriptComponent.scripts) {
-            if (scriptEntry.type == ScriptType::LUA)
+            if (scriptEntry.type != ScriptType::CPP)
                 continue;
             if (scriptEntry.path.empty())
                 continue;
@@ -6359,6 +6369,7 @@ void editor::Project::resetConfigs() {
         deleteSceneProject(&sceneProject);
     }
     scenes.clear();
+    BundleManager::resetScriptCallbacks();
     unresolvedScenes.clear();
     unresolvedSceneStates.clear();
     entityBundles.clear();
@@ -6496,7 +6507,7 @@ std::vector<editor::SceneScriptSource> editor::Project::collectAllSceneCppScript
         auto scriptsArray = bundle->registry->getComponentArray<ScriptComponent>();
         for (size_t i = 0; i < scriptsArray->size(); i++) {
             for (const auto& scriptEntry : scriptsArray->getComponentFromIndex(i).scripts) {
-                if (scriptEntry.type == ScriptType::LUA || scriptEntry.path.empty()) {
+                if (scriptEntry.type != ScriptType::CPP || scriptEntry.path.empty()) {
                     continue;
                 }
                 merge({scriptEntry.path, scriptEntry.headerPath, scriptEntry.className, toScriptPropertyInfos(scriptEntry.properties)});
@@ -8978,6 +8989,24 @@ bool editor::Project::updateScriptProperties(SceneProject* sceneProject, Entity 
 
             continue;
         }
+
+        if (isEmbeddedScriptType(scriptEntry.type) && !scriptEntry.path.empty()) {
+            const fs::path fullPath = resolveLuaPath(FileUtils::pathFromUtf8(scriptEntry.path));
+            std::string source;
+            if (!inMemoryContent.empty() && fullPath.lexically_normal() == fs::path(inMemoryPath).lexically_normal()) {
+                source = inMemoryContent;
+            } else {
+                std::ifstream file(fullPath, std::ios::binary);
+                if (!file) continue;
+                source.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+            }
+
+            std::vector<ScriptProperty> parsedProperties;
+            if (ScriptRuntime::readProperties(scriptEntry.type, source, FileUtils::pathToGenericUtf8(fullPath),
+                                              scriptEntry.className, parsedProperties)) {
+                hasChanges |= mergeScriptProperties(scriptEntry.properties, parsedProperties);
+            }
+        }
     }
 
     if (hasChanges) {
@@ -11395,6 +11424,7 @@ void editor::Project::failPlayStartup(const std::shared_ptr<PlaySession>& sessio
         }
 
         cleanupPlaySession(session);
+        BundleManager::resetScriptCallbacks();
         SceneManager::clearAll();
         BundleManager::clearAll();
         doriax::FunctionSubscribeGlobal::getCrashHandler() = nullptr;
@@ -11658,6 +11688,8 @@ void editor::Project::runPlayStartup(const std::shared_ptr<PlaySession>& session
                 SceneProject* sceneProject = getScene(sceneId);
                 if (!sceneProject) {
                     cleanupPlaySession(session);
+                    BundleManager::resetScriptCallbacks();
+                    conector.disconnect();
                     {
                         std::scoped_lock lock(playSessionMutex);
                         if (activePlaySession == session) setActivePlaySession(nullptr);
@@ -11685,8 +11717,8 @@ void editor::Project::runPlayStartup(const std::shared_ptr<PlaySession>& session
                 for (const auto& entry : runtimeScenesToInitialize) {
                     unloadOnDemandBundles(entry.runtime);
                 }
-                // C++ projects run Lua scripts too, through the plugin's initScripts
-                LuaBinding::clearLoadedProjectModules();
+                // The plugin runs interpreted scripts too, through initScripts.
+                ScriptRuntime::clearLoadedProjectModules();
 
                 // Apply project display settings before scripts read the canvas size.
                 editor::getEditorHost().applySceneViewSize(sceneId, true);
@@ -11728,7 +11760,7 @@ void editor::Project::runPlayStartup(const std::shared_ptr<PlaySession>& session
                     if (usesLibrary) {
                         conector.init(scene);
                     } else {
-                        LuaBinding::initializeLuaScripts(scene);
+                        ScriptRuntime::initializeScripts(scene);
                     }
 
                     session->runtimeScenes[i].initializing = false;
@@ -11820,7 +11852,7 @@ std::shared_ptr<editor::Project::PlaySession> editor::Project::buildRuntimeScene
         if (conector.isLibraryConnected()) {
             conector.init(scene);
         }else{
-            LuaBinding::initializeLuaScripts(scene);
+            ScriptRuntime::initializeScripts(scene);
         }
 
         session->runtimeScenes[entryIndex].initializing = false;
@@ -11876,7 +11908,7 @@ void editor::Project::retireRuntimeStack(uint32_t sceneId) {
             if (conector.isLibraryConnected()) {
                 conector.cleanup(scene);
             } else {
-                LuaBinding::cleanupLuaScripts(scene);
+                ScriptRuntime::cleanupScripts(scene);
             }
         }
 
@@ -11986,7 +12018,7 @@ void editor::Project::registerSceneManager() {
                 if (conector.isLibraryConnected()) {
                     conector.cleanup(scene);
                 } else {
-                    LuaBinding::cleanupLuaScripts(scene);
+                    ScriptRuntime::cleanupScripts(scene);
                 }
             }
         }, [this, sceneId = sceneProject.id]() {
@@ -12066,14 +12098,14 @@ void editor::Project::registerBundleManager() {
             if (conector.isLibraryConnected()) {
                 conector.init(scene);
             } else {
-                LuaBinding::initializeLuaScripts(scene);
+                ScriptRuntime::initializeScripts(scene);
             }
         },
         [this](Scene* scene, Entity entity) {
             if (conector.isLibraryConnected()) {
                 conector.cleanupEntity(scene, entity);
             } else {
-                LuaBinding::cleanupLuaScripts(scene, entity);
+                ScriptRuntime::cleanupScripts(scene, entity);
             }
         });
 
@@ -12605,7 +12637,7 @@ void editor::Project::stop(uint32_t sceneId) {
                 }
             } else if (startupSucceeded) {
                 for (const auto& entry : runtimeScenes) {
-                    if (entry.runtime) LuaBinding::cleanupLuaScripts(entry.runtime->scene);
+                    if (entry.runtime) ScriptRuntime::cleanupScripts(entry.runtime->scene);
                 }
             }
 
@@ -12617,6 +12649,7 @@ void editor::Project::stop(uint32_t sceneId) {
 
             // plugins end before their library; nothing carries over
             NativePlugin::reset();
+            BundleManager::resetScriptCallbacks();
             if (libraryConnected) {
                 conector.disconnect();
             }

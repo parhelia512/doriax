@@ -7,7 +7,7 @@
 #include "component/BundleComponent.h"
 #include "subsystem/NetworkSystem.h"
 #include "Log.h"
-#include "LuaBinding.h"
+#include "ScriptRuntime.h"
 
 #include <algorithm>
 #include <exception>
@@ -16,9 +16,9 @@
 using namespace doriax;
 
 std::vector<BundleManager::BundleEntry> BundleManager::entries;
-std::function<void(Scene*)> BundleManager::scriptStarter = LuaBinding::initializeLuaScripts;
+std::function<void(Scene*)> BundleManager::scriptStarter = ScriptRuntime::initializeScripts;
 std::function<void(Scene*, Entity)> BundleManager::scriptStopper = [](Scene* scene, Entity entity) {
-    LuaBinding::cleanupLuaScripts(scene, entity);
+    ScriptRuntime::cleanupScripts(scene, entity);
 };
 std::vector<std::pair<Scene*, Entity>> BundleManager::stoppingEntities;
 
@@ -354,6 +354,15 @@ bool BundleManager::isStopping(Scene* scene, Entity entity) {
 void BundleManager::setScriptCallbacks(std::function<void(Scene*)> start, std::function<void(Scene*, Entity)> stop) {
     scriptStarter = std::move(start);
     scriptStopper = std::move(stop);
+}
+
+void BundleManager::resetScriptCallbacks() {
+    scriptStarter = ScriptRuntime::initializeScripts;
+    scriptStopper = static_cast<void(*)(Scene*, Entity)>(ScriptRuntime::cleanupScripts);
+}
+
+void BundleManager::cleanupEntityScripts(Scene* scene, Entity entity) {
+    if (scriptStopper) scriptStopper(scene, entity);
 }
 
 uint32_t BundleManager::getBundleId(const std::string& name) {

@@ -142,6 +142,9 @@ public:
     static std::string getShaderFunctionTemplate();
     // a script graph with the two events most scripts start from
     static std::string getLogicGraphTemplate();
+    static std::string scriptClassName(ScriptType type, const std::string& name);
+    static std::string getInterpretedScriptTemplate(ScriptType type, const std::string& className);
+    static bool isScriptSource(ScriptType type, const std::string& path);
     // a logic graph's language: its own, else the project's
     static LogicLanguage getLogicLanguage(const Project* project, const GraphDocument& graph);
     static LogicLanguage getLogicLanguage(const Project* project, const std::filesystem::path& graph);

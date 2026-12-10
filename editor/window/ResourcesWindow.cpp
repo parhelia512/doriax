@@ -1748,6 +1748,9 @@ void editor::ResourcesWindow::scanDirectory(const fs::path& path) {
             }else if (Util::isLuaFile(fileEntry.extension)){
                 fileEntry.type = FileType::LUA;
                 fileEntry.icon = luaIconH;
+            }else if (Util::isPythonFile(fileEntry.extension) || Util::isRubyFile(fileEntry.extension)){
+                fileEntry.type = FileType::SOURCE;
+                fileEntry.icon = sourceIconH;
             }else if (Util::isHeaderFile(fileEntry.extension)){
                 fileEntry.type = FileType::HEADER;
                 fileEntry.icon = headerIconH;
@@ -1899,6 +1902,10 @@ void editor::ResourcesWindow::renderNewItemMenu(const fs::path& directory){
     bool inLuaDir = Util::isInsidePath(directory, project->getLuaPath());
     if (ImGui::MenuItem(ICON_FA_FILE_CODE " Lua Script", nullptr, false, inLuaDir)) startNewItem(NewItemType::LUA_SCRIPT, directory);
     if (!inLuaDir) ImGui::SetItemTooltip("Lua scripts must be inside the Lua directory");
+    if (ImGui::MenuItem(ICON_FA_FILE_CODE " Python Script", nullptr, false, inLuaDir)) startNewItem(NewItemType::PYTHON_SCRIPT, directory);
+    if (!inLuaDir) ImGui::SetItemTooltip("Python scripts must be inside the configured script directory");
+    if (ImGui::MenuItem(ICON_FA_FILE_CODE " Ruby Script", nullptr, false, inLuaDir)) startNewItem(NewItemType::RUBY_SCRIPT, directory);
+    if (!inLuaDir) ImGui::SetItemTooltip("Ruby scripts must be inside the configured script directory");
     if (ImGui::MenuItem(ICON_FA_DIAGRAM_PROJECT " Logic Graph", nullptr, false, inLuaDir)) startNewItem(NewItemType::LOGIC_GRAPH, directory);
     ImGui::SetItemTooltip(inLuaDir ? "A script made of nodes" : "Logic graphs must be inside the Lua directory");
 
@@ -1934,6 +1941,8 @@ void editor::ResourcesWindow::handleNewItem(){
     bool isFolder = (newItemType == NewItemType::FOLDER);
     const char* popupName = "Create New Directory";
     if (newItemType == NewItemType::LUA_SCRIPT) popupName = "Create New Lua Script";
+    else if (newItemType == NewItemType::PYTHON_SCRIPT) popupName = "Create New Python Script";
+    else if (newItemType == NewItemType::RUBY_SCRIPT) popupName = "Create New Ruby Script";
     else if (newItemType == NewItemType::CPP_SOURCE) popupName = "Create New C++ Source";
     else if (newItemType == NewItemType::CPP_HEADER) popupName = "Create New C++ Header";
     else if (newItemType == NewItemType::SHADER) popupName = "Create New Shader";
@@ -1988,6 +1997,11 @@ void editor::ResourcesWindow::handleNewItem(){
                     if (!Util::isLuaFile(itemName)) itemName += ".lua";
                     std::string moduleName = Factory::toIdentifier(fs::path(itemName).stem().string());
                     content = "local " + moduleName + " = {}\n\nreturn " + moduleName + "\n";
+                } else if (newItemType == NewItemType::PYTHON_SCRIPT || newItemType == NewItemType::RUBY_SCRIPT) {
+                    const ScriptType type = newItemType == NewItemType::PYTHON_SCRIPT ? ScriptType::PYTHON : ScriptType::RUBY;
+                    if (!ProjectUtils::isScriptSource(type, itemName)) itemName += type == ScriptType::PYTHON ? ".py" : ".rb";
+                    const std::string className = ProjectUtils::scriptClassName(type, fs::path(itemName).stem().string());
+                    content = ProjectUtils::getInterpretedScriptTemplate(type, className);
                 } else if (newItemType == NewItemType::CPP_SOURCE) {
                     if (!Util::isSourceFile(itemName)) itemName += ".cpp";
                 } else if (newItemType == NewItemType::CPP_HEADER) {

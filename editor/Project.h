@@ -679,6 +679,7 @@ namespace doriax::editor{
         static constexpr LogicLanguage defaultLogicLanguage = LogicLanguage::LUA;
 
         Project();
+        ~Project();
 
         // Live-derive the shader keys a scene needs from its current components
         // (used at scene save and by the Export window's pre-populated list).

@@ -448,6 +448,8 @@ editor::SyntaxLanguage languageForPath(const fs::path& path) {
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
     if (ext == ".lua") return editor::SyntaxLanguage::Lua;
+    if (ext == ".py") return editor::SyntaxLanguage::Python;
+    if (ext == ".rb") return editor::SyntaxLanguage::Ruby;
     // GLSL is close enough to reuse the C++ highlighter
     if (ext == ".c" || editor::Util::isSourceFile(ext) || editor::Util::isHeaderFile(ext) || editor::Util::isShaderFile(ext))
         return editor::SyntaxLanguage::Cpp;
@@ -690,9 +692,10 @@ void editor::CodeEditor::checkExternalScriptChanges() {
             for (const auto& scriptEntry : scriptComponent.scripts) {
                 if (scriptEntry.type == ScriptType::CPP && !scriptEntry.headerPath.empty()) {
                     referenced.insert(scriptEntry.headerPath);
-                } else if (scriptEntry.type == ScriptType::LUA && !scriptEntry.path.empty()) {
-                    // Stored relative to the Lua root, the watch list is project-relative
-                    referenced.insert(toRelativePath(project->resolveLuaSource(scriptEntry.path).string()));
+                } else if (scriptEntry.type != ScriptType::CPP && !scriptEntry.path.empty()) {
+                    const fs::path source = scriptEntry.type == ScriptType::LUA
+                        ? project->resolveLuaSource(scriptEntry.path) : project->resolveLuaPath(scriptEntry.path);
+                    referenced.insert(toRelativePath(source.string()));
                 }
             }
         }
@@ -826,9 +829,12 @@ void editor::CodeEditor::updateScriptPropertiesForPath(const fs::path& relFilepa
                 continue;
 
             for (const auto& scriptEntry : scriptComponent->scripts) {
-                // Lua entries are stored relative to the Lua root
-                bool matchesFile = (scriptEntry.type == ScriptType::CPP) ? (scriptEntry.headerPath == relPathStr)
-                                                                        : (project->resolveLuaSource(scriptEntry.path).lexically_normal() == fullPath.lexically_normal());
+                const bool matchesFile = scriptEntry.type == ScriptType::CPP
+                    ? scriptEntry.headerPath == relPathStr
+                    : !scriptEntry.path.empty() &&
+                        (scriptEntry.type == ScriptType::LUA ? project->resolveLuaSource(scriptEntry.path)
+                                                            : project->resolveLuaPath(scriptEntry.path)).lexically_normal()
+                            == fullPath.lexically_normal();
                 if (!matchesFile)
                     continue;
 

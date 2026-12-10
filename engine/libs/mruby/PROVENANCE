@@ -1,0 +1,16 @@
+mruby: https://github.com/mruby/mruby
+Revision: 4a173a8a10b8f695fa1367d0a441c2cc15ab013c
+
+Prism (mruby-compiler's pinned submodule): https://github.com/ruby/prism
+Revision: ca15cb3d8b30144b8589e053db24c9be5a204fcf
+
+amalgam/mruby.c and amalgam/mruby.h come from upstream `ruby minirake
+amalgam`, using a host MRuby::Build with the GCC toolchain and the core
+mruby-compiler and mruby-eval gems (mruby-binding is pulled in by eval).
+The checked-in public headers are upstream include/ plus the matching
+presym headers from this build. The Windows-generated amalgam line endings
+were normalized to LF; the core hash U32 macro is undefined immediately
+before Prism defines its own. The public version header reports the same
+revision as the amalgam.
+
+See LICENSE and LEGAL for mruby and LICENSE.prism.md for Prism.

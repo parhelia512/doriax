@@ -847,6 +847,17 @@ include_directories(SYSTEM libs/meshoptimizer)
 
 add_subdirectory(libs/sokol)
 add_subdirectory(libs/lua)
+option(DORIAX_PYTHON "Embed the pocketpy scripting runtime" ON)
+option(DORIAX_RUBY "Embed the mruby scripting runtime" ON)
+set(DORIAX_SCRIPT_LIBS)
+if(DORIAX_PYTHON)
+    add_subdirectory(libs/pocketpy)
+    list(APPEND DORIAX_SCRIPT_LIBS pocketpy)
+endif()
+if(DORIAX_RUBY)
+    add_subdirectory(libs/mruby)
+    list(APPEND DORIAX_SCRIPT_LIBS mruby)
+endif()
 add_subdirectory(libs/stb)
 add_subdirectory(libs/soloud)
 add_subdirectory(libs/tinyobjloader)
@@ -867,9 +878,15 @@ else()
     set(EXTERNAL_WARNING_FLAG -w)
 endif()
 
-foreach(lib IN ITEMS
-    sokol lua stb soloud tinyobjloader tinygltf tinyxml2
+set(DORIAX_EXTERNAL_LIBS sokol lua stb soloud tinyobjloader tinygltf tinyxml2
     harfbuzz sheenbidi meshoptimizer ${DORIAX_PHYSICS_LIBS})
+if(DORIAX_PYTHON)
+    list(APPEND DORIAX_EXTERNAL_LIBS pocketpy)
+endif()
+if(DORIAX_RUBY)
+    list(APPEND DORIAX_EXTERNAL_LIBS mruby)
+endif()
+foreach(lib IN LISTS DORIAX_EXTERNAL_LIBS)
     target_compile_options(${lib} PRIVATE ${EXTERNAL_WARNING_FLAG})
 endforeach()
 
@@ -996,6 +1013,7 @@ set(DORIAX_SRCS
     core/script/LuaFunctionBase.cpp
     core/script/LuaScript.cpp
     core/script/ScriptBase.cpp
+    core/script/ScriptRuntime.cpp
     core/script/ScriptProperty.cpp
     core/script/binding/ActionClassesLua.cpp
     core/script/binding/CoreClassesLua.cpp
@@ -1101,6 +1119,44 @@ target_link_libraries(doriax PRIVATE Threads::Threads)
 
 if(EMSCRIPTEN AND EMSCRIPTEN_THREAD_SUPPORT)
 	target_compile_options(doriax PRIVATE -pthread)
+endif()
+
+if(DORIAX_SCRIPT_LIBS)
+    target_link_libraries(doriax PRIVATE ${DORIAX_SCRIPT_LIBS})
+endif()
+
+set(DORIAX_NATIVE_BINDING_SRCS
+    core/script/binding/NativeBindings.cpp
+    core/script/binding/ActionClassesNative.cpp
+    core/script/binding/CoreClassesNative.cpp
+    core/script/binding/ECSClassesNative.cpp
+    core/script/binding/IOClassesNative.cpp
+    core/script/binding/MathClassesNative.cpp
+    core/script/binding/ObjectClassesNative.cpp
+    core/script/binding/ThreadClassesNative.cpp
+    core/script/binding/UtilClassesNative.cpp
+)
+target_sources(doriax PRIVATE ${DORIAX_NATIVE_BINDING_SRCS})
+
+target_sources(doriax PRIVATE
+    core/script/ScriptProxy.cpp
+    core/script/LuaScriptProxy.cpp
+)
+if(DORIAX_PYTHON)
+    target_sources(doriax PRIVATE
+        core/script/PythonBinding.cpp
+        core/script/binding/PythonNative.cpp
+        core/script/PythonScriptProxy.cpp
+    )
+    target_compile_definitions(doriax PRIVATE DORIAX_PYTHON)
+endif()
+if(DORIAX_RUBY)
+    target_sources(doriax PRIVATE
+        core/script/RubyBinding.cpp
+        core/script/binding/RubyNative.cpp
+        core/script/RubyScriptProxy.cpp
+    )
+    target_compile_definitions(doriax PRIVATE DORIAX_RUBY)
 endif()
 
 # Sockets of core/networking

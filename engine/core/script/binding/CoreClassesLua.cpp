@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "LuaBinding.h"
+#include "ScriptRuntime.h"
 
 #include "lua.hpp"
 
@@ -1275,9 +1276,18 @@ void LuaBinding::registerCoreClasses(lua_State *L){
         .addFunction("findScript", [] (EntityRegistry* self, Entity entity, const std::string& name, lua_State* L) -> luabridge::LuaRef {
             if (ScriptComponent* scripts = self->findComponent<ScriptComponent>(entity)){
                 for (const ScriptEntry& entry : scripts->scripts){
-                    if (entry.type == ScriptType::LUA && entry.instance && entry.className == name){
-                        lua_rawgeti(L, LUA_REGISTRYINDEX, static_cast<int>(reinterpret_cast<intptr_t>(entry.instance)));
-                        return luabridge::LuaRef::fromStack(L);
+                    const auto& handle = entry.runtimeHandle;
+                    if (entry.type != ScriptType::LUA || handle.type != ScriptType::LUA ||
+                        entry.className != name || !ScriptRuntime::isAlive(handle)) {
+                        continue;
+                    }
+                    const auto instance = ScriptRuntime::getInstance(handle);
+                    if (instance != 0) {
+                        lua_rawgeti(L, LUA_REGISTRYINDEX, static_cast<int>(instance));
+                        if (lua_istable(L, -1)) {
+                            return luabridge::LuaRef::fromStack(L);
+                        }
+                        lua_pop(L, 1);
                     }
                 }
             }

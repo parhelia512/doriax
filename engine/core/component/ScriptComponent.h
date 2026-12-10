@@ -9,21 +9,29 @@
 
 namespace doriax{
 
-    enum class ScriptType {
-        CPP,
-        LUA,
-    };
+    inline constexpr bool isLuaScriptType(ScriptType type) {
+        return type == ScriptType::LUA;
+    }
+
+    inline constexpr bool isCppScriptType(ScriptType type) {
+        return type == ScriptType::CPP;
+    }
+
+    inline constexpr bool isEmbeddedScriptType(ScriptType type) {
+        return type == ScriptType::PYTHON || type == ScriptType::RUBY;
+    }
 
     struct DORIAX_API ScriptEntry {
         ScriptType type = ScriptType::CPP;
-        std::string path;        // .cpp or .lua (for Lua: script file path)
-        std::string headerPath;  // for C++; empty for Lua
-        std::string className;   // C++ class or Lua module name (file base name)
+        std::string path;        // .cpp, .lua, .py or .rb
+        std::string headerPath;  // for C++; empty for interpreted scripts
+        std::string className;   // C++ class or interpreted module name (file base name)
         bool enabled = false;
         std::vector<ScriptProperty> properties;
 
-        void* instance = nullptr; // C++ instance OR Lua handle
-        size_t typeIndex = 0; // scriptTypeIndex of a C++ instance, 0 for none
+        ScriptRuntimeHandle runtimeHandle;
+        void* instance = nullptr; // Native C++ instance
+        size_t typeIndex = 0; // scriptTypeIndex of a C++ instance, 0 for non-C++ scripts
     };
 
     struct DORIAX_API ScriptComponent {

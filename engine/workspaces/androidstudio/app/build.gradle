@@ -27,7 +27,8 @@ android {
                 abiFilters "armeabi-v7a"
                 abiFilters "x86_64"
 
-                arguments "-DANDROID_STL=c++_shared", "-DPROJECT_ROOT="+projectSourceRootAbs
+                arguments "-DANDROID_STL=c++_shared", "-DPROJECT_ROOT="+projectSourceRootAbs,
+                    "-DCMAKE_JOB_POOLS=compile_pool=1", "-DCMAKE_JOB_POOL_COMPILE=compile_pool"
             }
         }
     }

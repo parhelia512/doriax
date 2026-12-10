@@ -77,6 +77,9 @@ struct EngineRuntimeGuard {
         }
         ShaderPool::setShaderBuilder(nullptr);
         ShaderBuilder::requestShutdown();
+#ifndef NO_THREAD_SUPPORT
+        ThreadPoolManager::shutdown();
+#endif
         Engine::systemShutdown();
     }
 };
@@ -293,7 +296,7 @@ static void printUsage(const std::string& commandName) {
         << "  -p, --project <path>        Project directory or project.yaml file.\n"
         << "  -o, --out <path>            Destination directory. Must be empty.\n"
         << "      --assets <path>         Asset directory, relative to the project or absolute.\n"
-        << "      --lua <path>            Lua directory, relative to the project or absolute.\n"
+        << "      --lua <path>            Lua, Python, and Ruby script root, relative to the project or absolute.\n"
         << "      --start-scene <id|name> Start scene override.\n"
         << "      --backend <list>        opengl, opengles, d3d11, metal-macos, metal-ios, vulkan, all. Can repeat.\n"
         << "      --shader <spec>         Shader type and optional properties, e.g. mesh:Uv1,Nor. A shader\n"

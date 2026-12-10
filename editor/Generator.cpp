@@ -757,6 +757,7 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
         sourceContent += "    doriax::ScriptComponent* scriptComp = scene->findComponent<doriax::ScriptComponent>(entity);\n";
         sourceContent += "    if (!scriptComp || index >= scriptComp->scripts.size() || !scriptComp->scripts[index].instance) return;\n";
         sourceContent += "    doriax::ScriptEntry& scriptEntry = scriptComp->scripts[index];\n";
+        sourceContent += "    if (scriptEntry.type != ScriptType::CPP) return;\n";
         sourceContent += "\n";
 
         for (const auto& s : scriptFiles) {
@@ -843,7 +844,7 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
         sourceContent += "    const auto& scriptsArray = scene->getComponentArray<ScriptComponent>();\n";
         sourceContent += "    for (size_t i = 0; i < scriptsArray->size(); i++) {\n";
         sourceContent += "        for (doriax::ScriptEntry& scriptEntry : scriptsArray->getComponentFromIndex(i).scripts) {\n";
-        sourceContent += "            if (scriptEntry.type != ScriptType::LUA || !scriptEntry.enabled || scriptEntry.instance) continue;\n";
+        sourceContent += "            if (scriptEntry.type != ScriptType::LUA || !scriptEntry.enabled || scriptEntry.runtimeHandle) continue;\n";
         sourceContent += "            auto found = classes.find(scriptEntry.path);\n";
         sourceContent += "            if (found == classes.end()) continue;\n";
         sourceContent += "            scriptEntry.type = ScriptType::CPP;\n";
@@ -861,7 +862,7 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
     if (anyLogic) {
         sourceContent += "    useLogicClasses(scene);\n";
     }
-    sourceContent += "    LuaBinding::initializeLuaScripts(scene);\n";
+    sourceContent += "    ScriptRuntime::initializeScripts(scene);\n";
 
     if (!scriptFiles.empty()) {
 
@@ -872,7 +873,7 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
         sourceContent += "    for (size_t i = 0; i < scriptsArray->size(); i++) {\n";
         sourceContent += "        const doriax::ScriptComponent& scriptComp = scriptsArray->getComponentFromIndex(i);\n";
         sourceContent += "        for (size_t s = 0; s < scriptComp.scripts.size(); s++) {\n";
-        sourceContent += "            if (scriptComp.scripts[s].type == ScriptType::LUA || !scriptComp.scripts[s].enabled || scriptComp.scripts[s].instance) continue;\n";
+        sourceContent += "            if (scriptComp.scripts[s].type != ScriptType::CPP || !scriptComp.scripts[s].enabled || scriptComp.scripts[s].instance) continue;\n";
         sourceContent += "            doriax::Entity entity = scriptsArray->getEntity(i);\n";
         sourceContent += "            if (BundleManager::isStopping(scene, entity) || constructingScripts.count({scene, entity, s})) continue;\n";
         sourceContent += "            pending.push_back({entity, s});\n";
@@ -889,8 +890,10 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
 
         sourceContent += "    for (const auto& [entity, index] : pending) {\n";
         sourceContent += "        doriax::ScriptComponent* scriptComp = scene->findComponent<doriax::ScriptComponent>(entity);\n";
-        sourceContent += "        if (!scriptComp || index >= scriptComp->scripts.size() || scriptComp->scripts[index].instance) continue;\n";
-        sourceContent += "        const std::string className = scriptComp->scripts[index].className;\n";
+        sourceContent += "        if (!scriptComp || index >= scriptComp->scripts.size()) continue;\n";
+        sourceContent += "        const auto& entry = scriptComp->scripts[index];\n";
+        sourceContent += "        if (entry.type != ScriptType::CPP || !entry.enabled || entry.instance) continue;\n";
+        sourceContent += "        const std::string className = entry.className;\n";
         sourceContent += "        ConstructingGuard guard(scene, entity, index);\n";
         sourceContent += "\n";
         sourceContent += "        void* instance = nullptr;\n";
@@ -905,7 +908,8 @@ std::string editor::Generator::buildInitSceneScriptsSource(const std::vector<Sce
         sourceContent += "\n";
         // the constructor can move components or destroy its own bundle
         sourceContent += "        scriptComp = scene->findComponent<doriax::ScriptComponent>(entity);\n";
-        sourceContent += "        if (scriptComp && index < scriptComp->scripts.size() && !scriptComp->scripts[index].instance) {\n";
+        sourceContent += "        if (scriptComp && index < scriptComp->scripts.size() && scriptComp->scripts[index].type == ScriptType::CPP &&\n";
+        sourceContent += "            scriptComp->scripts[index].enabled && !scriptComp->scripts[index].instance && scriptComp->scripts[index].className == className) {\n";
         sourceContent += "            scriptComp->scripts[index].instance = instance;\n";
         sourceContent += "            scriptComp->scripts[index].typeIndex = typeIndex;\n";
         if (anyProperties) {
@@ -943,7 +947,7 @@ std::string editor::Generator::buildCleanupSceneScriptsSource(const std::vector<
 
     // for BundleManager to stop a spawned instance
     sourceContent += "extern \"C\" void PROJECT_API cleanupEntityScripts(doriax::Scene* scene, doriax::Entity entity) {\n";
-    sourceContent += "    LuaBinding::cleanupLuaScripts(scene, entity);\n";
+    sourceContent += "    ScriptRuntime::cleanupScripts(scene, entity);\n";
 
     if (!scriptFiles.empty()) {
         sourceContent += "\n";
@@ -952,7 +956,7 @@ std::string editor::Generator::buildCleanupSceneScriptsSource(const std::vector<
         sourceContent += "        doriax::ScriptComponent* scriptComp = scene->findComponent<doriax::ScriptComponent>(entity);\n";
         sourceContent += "        if (!scriptComp || index >= scriptComp->scripts.size()) break;\n";
         sourceContent += "        doriax::ScriptEntry& scriptEntry = scriptComp->scripts[index];\n";
-        sourceContent += "        if (scriptEntry.type == ScriptType::LUA) continue;\n";
+        sourceContent += "        if (scriptEntry.type != ScriptType::CPP) continue;\n";
         sourceContent += "\n";
         sourceContent += "        const std::string className = scriptEntry.className;\n";
         sourceContent += "        void* instance = scriptEntry.instance;\n";
@@ -985,7 +989,7 @@ std::string editor::Generator::buildCleanupSceneScriptsSource(const std::vector<
     sourceContent += "}\n\n";
 
     sourceContent += "extern \"C\" void PROJECT_API cleanupScripts(doriax::Scene* scene) {\n";
-    sourceContent += "    LuaBinding::cleanupLuaScripts(scene);\n";
+    sourceContent += "    ScriptRuntime::cleanupScripts(scene);\n";
 
     if (!scriptFiles.empty()) {
         sourceContent += "\n";
@@ -1850,7 +1854,7 @@ void editor::Generator::writeSourceFiles(const fs::path& projectPath, const fs::
     // Build C++ source content
     std::string sourceContent;
     sourceContent += "// This file is auto-generated by Doriax Editor. Do not edit manually.\n\n";
-    sourceContent += "// This file binds scene script metadata to compiled C++ and Lua scripts for the current build configuration.\n\n";
+    sourceContent += "// This file binds scene script metadata to compiled C++ and interpreted scripts for the current build configuration.\n\n";
     sourceContent += "#include <algorithm>\n";
     sourceContent += "#include <deque>\n";
     sourceContent += "#include <set>\n";
@@ -1859,7 +1863,8 @@ void editor::Generator::writeSourceFiles(const fs::path& projectPath, const fs::
     sourceContent += "#include <vector>\n";
     sourceContent += "#include <string>\n";
     sourceContent += "#include <stdio.h>\n";
-    sourceContent += "#include \"Doriax.h\"\n\n";
+    sourceContent += "#include \"Doriax.h\"\n";
+    sourceContent += "#include \"script/ScriptRuntime.h\"\n\n";
 
     for (const auto& s : scriptFiles) {
         fs::path headerPath = s.headerPath;

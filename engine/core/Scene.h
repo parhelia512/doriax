@@ -74,25 +74,8 @@ namespace doriax{
             }
         }
 
-        void onComponentRemoved(Entity entity, ComponentId componentId) override {
-            for (auto const& pair : systems) {
-                pair.second->onComponentRemoved(entity, componentId);
-            }
-        }
-
-        void onEntityDestroyed(Entity entity, Signature signature) override {
-            if (entity == viewCamera) {
-                viewCamera = NULL_ENTITY;
-            }
-            viewShaderParameters.erase(entity);
-            for (auto const& pair : systems) {
-                for (ComponentId componentId = 0; componentId < signature.size(); ++componentId) {
-                    if (signature.test(componentId)) {
-                        pair.second->onComponentRemoved(entity, componentId);
-                    }
-                }
-            }
-        }
+        void onComponentRemoved(Entity entity, ComponentId componentId) override;
+        void onEntityDestroyed(Entity entity, Signature signature) override;
 
     public:
 

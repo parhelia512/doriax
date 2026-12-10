@@ -6,6 +6,7 @@
 #include "FileUtils.h"
 #include "Out.h"
 #include "Catalog.h"
+#include "Factory.h"
 #include "Stream.h"
 #include "shaders.h"
 #include "graph/Graph.h"
@@ -397,6 +398,69 @@ std::string editor::ProjectUtils::getShaderFunctionTemplate() {
     const int output = graph.addNode("function/output", Vector2(300.0f, 0.0f));
     graph.connect(input, "out", output, "value");
     return graph.write();
+}
+
+std::string editor::ProjectUtils::scriptClassName(ScriptType type, const std::string& name) {
+    std::string result = Factory::toIdentifier(name);
+    if (type == ScriptType::PYTHON) {
+        static const std::unordered_set<std::string> keywords = {
+            "False", "None", "True", "and", "as", "assert", "async", "await", "def", "del", "elif",
+            "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
+            "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"
+        };
+        if (keywords.count(result)) result += "Script";
+    } else if (type == ScriptType::RUBY) {
+        if (!result.empty() && result.front() >= 'a' && result.front() <= 'z')
+            result.front() = static_cast<char>(result.front() - 'a' + 'A');
+        if (result.empty() || result.front() < 'A' || result.front() > 'Z') result.insert(0, "Script");
+        if (result == "BEGIN" || result == "END" || result == "Doriax") result += "Script";
+    }
+    return result;
+}
+
+std::string editor::ProjectUtils::getInterpretedScriptTemplate(ScriptType type, const std::string& className) {
+    if (type == ScriptType::PYTHON) {
+        return "from doriax import *\n\n\nclass " + className + ":\n"
+            "    properties = {\n"
+            "        \"speed\": {\"type\": \"float\", \"displayName\": \"Speed\", \"default\": 5.0},\n"
+            "        \"isActive\": {\"type\": \"bool\", \"displayName\": \"Is Active\", \"default\": True},\n"
+            "    }\n\n"
+            "    def init(self):\n"
+            "        self.counter = 0\n"
+            "        Engine.onUpdate.add(self.onUpdate)\n\n"
+            "    def onUpdate(self):\n"
+            "        if self.isActive:\n"
+            "            self.counter += 1\n";
+    }
+    if (type == ScriptType::RUBY) {
+        return "class " + className + "\n"
+            "  include Doriax\n\n"
+            "  def self.properties\n"
+            "    {\n"
+            "      speed: {type: :float, displayName: \"Speed\", default: 5.0},\n"
+            "      isActive: {type: :bool, displayName: \"Is Active\", default: true}\n"
+            "    }\n"
+            "  end\n\n"
+            "  def init\n"
+            "    @counter = 0\n"
+            "    Engine.onUpdate.add { onUpdate }\n"
+            "  end\n\n"
+            "  def onUpdate\n"
+            "    @counter += 1 if @isActive\n"
+            "  end\n"
+            "end\n";
+    }
+    return {};
+}
+
+bool editor::ProjectUtils::isScriptSource(ScriptType type, const std::string& path) {
+    switch (type) {
+        case ScriptType::CPP: return Util::isSourceFile(path);
+        case ScriptType::LUA: return Util::isLuaFile(path) || Util::isLogicGraphFile(path);
+        case ScriptType::PYTHON: return Util::isPythonFile(path);
+        case ScriptType::RUBY: return Util::isRubyFile(path);
+    }
+    return false;
 }
 
 std::string editor::ProjectUtils::getLogicGraphTemplate() {

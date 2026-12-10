@@ -27,6 +27,8 @@ namespace doriax::editor {
         None,
         Cpp,
         Lua,
+        Python,
+        Ruby,
         CMake
     };
 

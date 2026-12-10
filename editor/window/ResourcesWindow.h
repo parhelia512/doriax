@@ -153,6 +153,8 @@ namespace doriax::editor {
         enum class NewItemType {
             FOLDER,
             LUA_SCRIPT,
+            PYTHON_SCRIPT,
+            RUBY_SCRIPT,
             CPP_SOURCE,
             CPP_HEADER,
             SHADER,
